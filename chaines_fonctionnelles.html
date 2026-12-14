@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Chaînes fonctionnelles et réversibilité — SII · CPGE 1re année</title>
+<meta name="description" content="Trois ateliers sur les chaînes fonctionnelles : reconstituer la chaîne d’information et de puissance de trois systèmes, comparer le rendement direct et inverse d’une chaîne de transmission, classer les constituants réversibles ou non.">
+<script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : barre d'outils en haut, onglets d'ateliers, zone de travail blanche, panneau Activité à droite (feuille basse sur téléphone), vue Cours avec sommaire. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#ffffff;--bar:#eeeeee;--panel:#ffffff;--panel2:#f1f3f6;--field:#ffffff;--line:#b9bfc7;
+  --fg:#111111;--muted:#5a6068;--accent:#2e6da4;--accent-fg:#ffffff;--accent-soft:#dcebf8;--accent-ink:#1b4a76;--run:#2e8b3a;
+  --node-stroke:#33475b;
+  --ok:#1e7a2e;--warn:#9a5b00;--bad:#c0281f;--violet:#7b4fc2;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+.inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+.band{background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:7px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.01em}
+.brand small{font-weight:400;color:var(--muted);font-size:13px}
+.files{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:500;font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+:is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:7px 14px;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.work{flex:1;min-height:0;display:flex;gap:10px;padding-block:10px}
+#stage{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#hint{flex:none;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bar)}
+#scroller{flex:1;min-height:0;overflow:auto}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.phead .sub{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:6px 10px;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;min-height:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--fg)}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.small{font-size:12px;color:var(--muted);margin:0 0 9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(10,16,22,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlgbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:88%;display:flex;flex-direction:column}
+.dlgbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlgbox header b{font-size:16px}
+.dlgbox .dbody{padding:14px 16px;overflow:auto}
+.dlgbox h3{margin:14px 0 4px;font-size:14px}.dlgbox p,.dlgbox li{margin:4px 0;font-size:13.5px}
+#act{flex:none;width:clamp(280px,24vw,340px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:0;max-height:100%}
+#act .pbody{font-size:13.5px}
+.goal{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.steps{margin:0 0 10px;padding-left:20px}.steps li{margin-bottom:9px}
+.defi{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px}.defi p{margin:6px 0}
+.defi summary{cursor:pointer;font-weight:500;color:var(--accent-ink)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt input{margin-top:3px;width:auto;flex:none}
+.opt.good{background:rgba(30,122,46,.15)}.opt.bad{background:rgba(192,40,31,.15)}
+.why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+.score{font-weight:600;font-size:15px;margin:4px 0 8px}
+/* cours */
+#course{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctop,.cwrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--bar)}
+.cwrap{flex:1;min-height:0;display:flex;gap:28px;padding-block:14px}
+.ctoc{flex:none;width:250px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.ctoc button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-left:3px solid transparent;background:transparent;cursor:pointer;font-size:13.5px}
+.ctoc button:hover{background:var(--panel2)}
+.ctoc button.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.ctoc-sel{display:none;margin:8px max(16px,env(safe-area-inset-left,0px)) 0;width:auto}
+.cbody{flex:1;min-width:0;overflow:auto;max-width:860px;padding-right:6px}
+.ckick{color:var(--muted);font-size:12.5px;margin:0}
+.cbody h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.cbody h3{font-size:16.5px;margin:22px 0 6px}
+.cbody p,.cbody li{font-size:14.5px;line-height:1.6}
+.cbody ul,.cbody ol{padding-left:22px}.cbody li{margin-bottom:4px}
+.cbody table{display:block;overflow-x:auto;max-width:100%}
+.ctable{border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.ctable th,.ctable td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.ctable th{background:var(--panel2);font-weight:600}
+.retain{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:9px 12px;margin:16px 0 6px;font-size:14px}
+.formula{background:var(--panel2);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;font-size:15px;overflow-x:auto}
+pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;font-size:14px}.gloss dt{font-weight:600}.gloss dd{margin:0}
+.cpn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
+/* ateliers */
+#ws{padding:16px max(16px,env(safe-area-inset-left,0px)) 30px;max-width:980px}
+#ws h2{font-size:24px;margin:0 0 8px;text-wrap:balance}
+#ws h3{font-size:16.5px;margin:24px 0 6px}
+#ws p,#ws li{font-size:14.5px;line-height:1.55}
+#ws .small{font-size:12.5px}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px}.opts .fld{margin:0}
+.opts input[type=range]{width:200px;max-width:100%}
+.opts input[type=text]{font-family:var(--font-mono);min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:14px;font-family:var(--font-mono);overflow-wrap:anywhere}
+.verdict{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+.verdict.yes{background:rgba(30,122,46,.15);border-color:var(--ok)}.verdict.no{background:rgba(192,40,31,.13);border-color:var(--bad)}.verdict.warn{background:rgba(154,91,0,.13);border-color:var(--warn)}
+.dwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.dt{border-collapse:collapse;width:100%;font-size:13.5px}
+.dt th,.dt td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dt thead th{background:var(--panel2);font-weight:600}
+.dt td.m{font-family:var(--font-mono);font-size:12.5px}
+.dt tr:last-child td{border-bottom:0}
+/* barres de tri */
+.stagebox{border:1px solid var(--line);border-radius:10px;padding:10px 10px 6px;background:#fff;margin:8px 0}
+.rowname{font-size:12px;color:var(--muted);margin:4px 2px 0}
+.bars{display:flex;align-items:flex-end;gap:4px;height:176px;padding-top:4px}
+.bars.short{height:120px}
+.bcol{flex:1 1 0;max-width:54px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bcol .v{font:600 12px var(--font-mono);margin-bottom:2px}
+.bcol .b{width:100%;border-radius:5px 5px 0 0;background:#9fb4ca;border:1px solid #6f8aa6;min-height:3px}
+.bcol .i{font:11px var(--font-mono);color:var(--muted);margin-top:3px}
+.bcol.sorted .b{background:rgba(30,122,46,.75);border-color:var(--ok)}
+.bcol.scan .b{background:var(--accent);border-color:var(--accent-ink)}
+.bcol.key .b{background:#e8a33a;border-color:var(--warn)}
+.bcol.swap .b{background:#e8a33a;border-color:var(--warn)}
+.bcol.min .b{background:var(--violet);border-color:#52308f}
+.bcol.pivot .b{background:var(--bad);border-color:#8e1d15}
+.bcol.left .b{background:#b9d3ee;border-color:var(--accent)}
+.bcol.right .b{background:#f3d6a6;border-color:var(--warn)}
+.bcol.dim{opacity:.32}
+.bcol.empty .b{background:transparent;border:1px dashed var(--line)}
+.leg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 6px}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid #6f8aa6;background:#9fb4ca}
+.leg i.s{background:rgba(30,122,46,.75);border-color:var(--ok)}.leg i.c{background:var(--accent);border-color:var(--accent-ink)}.leg i.k{background:#e8a33a;border-color:var(--warn)}.leg i.m{background:var(--violet);border-color:#52308f}.leg i.p{background:var(--bad);border-color:#8e1d15}
+/* cellules (comptage) */
+.cells{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}
+.cell{width:40px;text-align:center}
+.cell .v{border:1px solid var(--line);border-radius:6px;padding:6px 0;font:600 14px var(--font-mono);background:#fff;min-height:33px}
+.cell .i{font:11px var(--font-mono);color:var(--muted);margin-top:2px}
+.cell.scan .v{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cell.key .v{background:#e8a33a;border-color:var(--warn)}
+.cell.sorted .v{background:rgba(30,122,46,.2);border-color:var(--ok)}
+.cell.zero .v{color:#9aa3ad}
+/* comparaison */
+.cmpr{display:grid;grid-template-columns:120px 1fr 80px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.cmpr i{display:block;height:12px;background:var(--accent);border-radius:3px;min-width:2px}
+.cmpr em{font-style:normal;font-family:var(--font-mono);text-align:right}
+.seqr{display:flex;gap:4px;flex-wrap:wrap}
+.card{border:1px solid var(--line);border-radius:6px;padding:2px 7px;font:600 12.5px var(--font-mono);background:#fff}
+.card.t1{border-color:#2e6da4;color:#1b4a76}.card.t2{border-color:#9a5b00;color:#7a4700}.card.t3{border-color:#7b4fc2;color:#52308f}.card.t4{border-color:#1e7a2e;color:#1e7a2e}.card.t5{border-color:#c0281f;color:#8e1d15}.card.t6{border-color:#33475b;color:#33475b}
+@media (max-width:820px){
+  .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
+  #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .work{flex-direction:column;gap:8px}
+  .cell{width:30px}.cell .v{font-size:12px}
+  .cmpr{grid-template-columns:90px 1fr 70px}
+  .bcol .v{font-size:11px}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .12s,background .12s}.bcol .b{transition:height .15s}}
+/* ajouts : graphiques, fractions, mesures */
+.plotbox{border:1px solid var(--line);border-radius:10px;background:#fff;margin:8px 0;padding:4px 4px 2px;overflow:hidden}
+.plotbox canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.plotbox.grab canvas{cursor:grab}
+.plotbox .ptitle{font-size:12px;color:var(--muted);margin:2px 8px}
+.pleg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 2px 6px}
+.pleg i{display:inline-block;width:18px;height:0;border-top:3px solid #888;vertical-align:middle;margin-right:5px}
+.pleg i.d{border-top-style:dashed}.pleg i.o{width:9px;height:9px;border:0;border-radius:50%;background:#888}
+.tgl{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0 12px 6px 0}
+.tgl input{width:auto;margin:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.92em;line-height:1.25}
+.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.fr>span:last-child{padding:0 3px}
+.math i,.formula i,.kv i,.mi{font-family:'Times New Roman','STIX Two Text',serif;font-style:italic;font-size:1.06em}
+.formula{line-height:1.9}
+.kv{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+.kv td,.kv th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:middle}
+.kv th{background:var(--panel2);font-weight:600}
+.kv td.m,.kv td.n{font-family:var(--font-mono);font-size:12.5px;white-space:nowrap}
+.kv tr.hl td{background:var(--accent-soft)}
+.kv .good{color:var(--ok);font-weight:600}.kv .bad{color:var(--bad);font-weight:600}
+.badge{display:inline-block;border-radius:12px;padding:2px 10px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--panel2)}
+.badge.ok{background:rgba(30,122,46,.15);border-color:var(--ok);color:var(--ok)}
+.badge.warn{background:rgba(154,91,0,.14);border-color:var(--warn);color:var(--warn)}
+.badge.no{background:rgba(192,40,31,.13);border-color:var(--bad);color:var(--bad)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 16px;align-items:start}
+.two>*{min-width:0}
+.numin{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
+.numin .fld{margin:0;width:110px}
+.blk{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 10px;margin:8px 0}
+.blk svg{display:block;max-width:100%;height:auto}
+.sect{border-top:1px solid var(--line);margin-top:22px;padding-top:4px}
+.ctrl{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 4px}
+.ctrl .fld{margin:0;min-width:160px}
+.ctrl input[type=range]{width:190px;max-width:100%}
+.gauge{height:14px;border-radius:7px;background:linear-gradient(90deg,#2e8b3a 0,#2e8b3a 45%,#e8a33a 62%,#c0281f 80%);position:relative;margin:8px 4px 14px;border:1px solid var(--line)}
+.gauge b{position:absolute;top:-5px;width:4px;height:22px;background:var(--fg);border-radius:2px;transform:translateX(-2px)}
+.gauge u{position:absolute;top:18px;font:11px var(--font-mono);color:var(--muted);text-decoration:none;transform:translateX(-50%)}
+.nom{width:100%;max-width:520px}
+@media (max-width:820px){.ctrl input[type=range]{width:100%}.ctrl .fld{min-width:140px;flex:1 1 140px}}
+
+.vc{position:relative;display:inline-block;font-style:normal}
+.vc::before{content:'→';position:absolute;left:50%;top:-.8em;transform:translateX(-50%);font-size:.7em;font-style:normal}
+.dv{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 12px 10px;margin:10px 0}
+.dv .stp{padding:4px 10px;margin:7px 0;border-left:3px solid var(--accent);background:var(--panel2);border-radius:0 8px 8px 0;line-height:2;overflow-x:auto}
+.dv .stp.last{border-left-color:var(--ok);background:rgba(30,122,46,.10)}
+.dv .stp small{display:block;color:var(--muted);line-height:1.4}
+.dv .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.exq{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--panel)}
+.exq.ok{border-color:var(--ok)}
+.exq .ops{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.exq .ops button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:5px 10px;font-size:13.5px;cursor:pointer;text-align:left;font-family:inherit;line-height:1.8}
+.exq .ops button:hover{border-color:var(--accent)}
+.exq .ops button.good{background:rgba(30,122,46,.15);border-color:var(--ok)}
+.exq .ops button.bad{background:rgba(192,40,31,.13);border-color:var(--bad)}
+.cand{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;cursor:pointer;background:var(--panel);line-height:1.9;overflow-x:auto}
+.cand.sel{border-color:var(--accent);background:var(--accent-soft)}
+.cand .sw{width:14px;height:14px;border-radius:3px;flex:none;margin-top:7px}
+.cand .tag{margin-left:auto;flex:none}
+.mtab td:first-child{white-space:nowrap}
+</style>
+<style>
+/* --- charte commune SII : lien catalogue, vue Quiz, bouton de thème --- */
+.spacer{flex:1}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btn.icon{padding:5px 8px;line-height:0}
+.btn.icon svg{width:16px;height:16px}
+#quiz{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#quiz .ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bar)}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 30px}
+.qbody{max-width:860px}
+.qbody h2{font-size:24px;margin:2px 0 6px}
+.qbody .ckick{color:var(--muted);font-size:12.5px;margin:0}
+.qtag{font:500 11.5px var(--font-mono,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#quiz fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+#quiz fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+#quiz .opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+#quiz .opt input{margin-top:3px;width:auto;flex:none}
+#quiz .opt.good{background:rgba(30,122,46,.15)}#quiz .opt.bad{background:rgba(192,40,31,.15)}
+#quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+#quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
+@media (max-width:820px){.files .btn{padding:5px 8px}}
+
+/* --- thème sombre (charte commune) --- */
+:root[data-theme="dark"]{
+  --bg:#14181d;--bar:#1d232a;--panel:#1a2026;--panel2:#232a32;--field:#11161b;--line:#3a434d;
+  --fg:#e8ebee;--muted:#9aa4ae;--accent:#5b9bd5;--accent-fg:#0d1620;--accent-soft:#1f3347;--accent-ink:#a9cdf0;--run:#5fbf6a;
+  --node-stroke:#a9b6c4;--ok:#5fbf6a;--warn:#e0a040;--bad:#ef6b61;--violet:#b08cf0;
+  color-scheme:dark}
+
+/* couleurs claires codées en dur : équivalents sombres */
+:root[data-theme="dark"] .stagebox{background-color:var(--panel)}
+:root[data-theme="dark"] .cell .v{background-color:var(--panel)}
+:root[data-theme="dark"] .card{background-color:var(--panel)}
+:root[data-theme="dark"] .plotbox{background-color:var(--panel)}
+:root[data-theme="dark"] :is(#ws,#course,.cbody,#act) svg :is([fill="#fff"],[fill="#ffffff"],[fill="white"]){fill:var(--panel)}
+:root[data-theme="dark"] :is(#ws,#course,.cbody,#act) svg :is([fill="#111"],[fill="#000"],[fill="#222"],[fill="#111111"],[fill="black"]){fill:var(--fg)}
+:root[data-theme="dark"] :is(#ws,#course,.cbody,#act) svg :is([stroke="#111"],[stroke="#000"],[stroke="#222"],[stroke="#111111"],[stroke="black"]){stroke:var(--fg)}</style>
+<style>
+.sel{width:100%;min-width:190px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.sel.good{background:rgba(30,122,46,.15);border-color:var(--ok)}.sel.bad{background:rgba(192,40,31,.13);border-color:var(--bad)}
+td.tp{border-left:4px solid var(--accent)}td.ti{border-left:4px solid var(--warn)}
+.pf{display:grid;grid-template-columns:170px 1fr 64px;gap:6px 10px;align-items:center;margin:5px 8px;font-size:13.5px}
+.pbar{height:16px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--accent);transition:width .25s}.pbar i.rev{background:var(--warn)}
+@media (max-width:620px){.pf{grid-template-columns:110px 1fr 54px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="band"><div class="inner row">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="9" width="6" height="8" rx="1.5" fill="none" stroke="var(--accent)" stroke-width="2"/><rect x="10" y="9" width="6" height="8" rx="1.5" fill="none" stroke="var(--warn)" stroke-width="2"/><rect x="18.5" y="9" width="6" height="8" rx="1.5" fill="var(--bad)"/><path d="M7.5 13h2.5M16 13h2.5" stroke="var(--fg)" stroke-width="1.6"/></svg><span>Chaînes fonctionnelles <small>SII - CPGE 1ère année</small></span></div>
+    <span class="spacer"></span>
+    <div class="files">
+      <a class="btn" href="https://siicpgeamansur.github.io/" title="Toutes les pages du site">← Catalogue</a>
+      <button class="btn" id="bAct" type="button" aria-pressed="false">Activité</button>
+      <button class="btn" id="bCourse" type="button" aria-pressed="false">Cours</button>
+      <button class="btn" id="bQuiz" type="button" aria-pressed="false">Quiz</button>
+      <button class="btn" id="bHelp" type="button">Aide</button>
+      <button class="btn icon" id="bThemeC" type="button" aria-pressed="false" aria-label="Thème sombre" title="Passer en thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    </div>
+  </div></header>
+  <div class="band" id="modes"><div class="inner row"><div class="seg" id="wsSeg" role="tablist" aria-label="Ateliers"></div></div></div>
+  <main class="inner work" id="work">
+    <section id="stage"><div id="hint"></div><div id="scroller"><div id="ws"></div></div></section>
+    <aside id="act" hidden aria-label="Activité"></aside>
+  </main>
+  <section id="course" hidden aria-label="Cours"></section>
+  <section id="quiz" hidden aria-label="Quiz"></section>
+</div>
+<div id="dlg" hidden></div>
+<div id="toast" hidden></div>
+
+<script>
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
+const KEYS = { act: 'atelier-chaines-rev-v1' };
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+const WORKSHOPS = [];
+const TIMERS = new Set();
+function stopAll() { TIMERS.forEach(f => f()); TIMERS.clear(); }
+
+const EXP = Math.exp, SQ = Math.sqrt, PI = Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function nf(v, d) { d = d == null ? 2 : d; let s = (+v).toFixed(d); if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, ''); if (s === '-0') s = '0'; return s.replace('.', ','); }
+const rd = (v, d) => Number((+v).toFixed(d));
+function nfx(v, d) { return (+v).toFixed(d).replace('.', ','); }
+const fr = (a, b) => '<span class="fr"><span>' + a + '</span><span>' + b + '</span></span>';
+/* ---------- aides d'interface ---------- */
+function stats(list) { return h('div', { class: 'gstats' }, list.map(k => h('div', { class: 'stat' }, h('span', null, k[0]), h('b', null, k[1])))); }
+function chipsRow(items, cur, cb, label) { return h('div', { class: 'chips', role: 'group', 'aria-label': label || '' }, items.map(it => h('button', { type: 'button', class: 'chip' + (cur === it[0] ? ' on' : ''), 'aria-pressed': cur === it[0] ? 'true' : 'false', onclick: () => cb(it[0]) }, it[1]))); }
+function sld(o) {
+  const out = h('b'), inp = h('input', { type: 'range', id: o.id, min: o.min, max: o.max, step: o.step, 'aria-label': o.label }), f = o.fmt || (v => nf(v, o.d == null ? 2 : o.d));
+  inp.value = o.val; const upd = () => { out.textContent = f(+inp.value) + (o.unit ? ' ' + o.unit : ''); };
+  inp.addEventListener('input', () => { upd(); o.on(+inp.value); }); upd();
+  const el = h('label', { class: 'fld' }, h('span', null, h('span', { class: 'mi', html: o.label }), ' = ', out), inp);
+  el.set = v => { inp.value = v; upd(); }; el.inp = inp; return el;
+}
+function tgl(label, val, cb) { const i = h('input', { type: 'checkbox' }); i.checked = !!val; i.addEventListener('change', () => cb(i.checked)); return h('label', { class: 'tgl' }, i, label); }
+function verdict(text, kind) { return h('div', { class: 'verdict' + (kind ? ' ' + kind : ''), 'aria-live': 'polite', html: text }); }
+function kvTable(rows, head) { return h('div', { class: 'dwrap' }, h('table', { class: 'kv' }, head ? h('thead', null, h('tr', null, head.map(t => h('th', null, t)))) : null, h('tbody', null, rows.map(r => h('tr', { class: r.hl ? 'hl' : '' }, r.c.map((c, i) => h('td', { class: i > 0 ? 'm' : '', html: c }))))))); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.k); toast.k = setTimeout(() => { t.hidden = true; }, 2200); }
+function anim(cb, dur) { /* lecture d'une animation : cb(u) avec u de 0 à 1 */
+  let t0 = null, raf = 0, stopped = false; const stop = () => { stopped = true; cancelAnimationFrame(raf); TIMERS.delete(stop); };
+  const step = ts => { if (stopped) return; if (t0 == null) t0 = ts; const u = Math.min(1, (ts - t0) / dur); cb(u); if (u < 1) raf = requestAnimationFrame(step); else stop(); };
+  raf = requestAnimationFrame(step); TIMERS.add(stop); return stop;
+}
+
+/* ---------- atelier 1 : chaînes fonctionnelles ---------- */
+const FN = ['Alimenter', 'Moduler', 'Convertir', 'Transmettre', 'Agir', 'Acquérir', 'Traiter', 'Communiquer'];
+const SYS = [
+  { n: 'Portail automatique', c: ['Secteur 230 V', 'Variateur ou contacteur', 'Moteur électrique', 'Réducteur et bras articulé', 'Vantail', 'Capteur de fin de course', 'Carte électronique', 'Voyant clignotant'], f: 'électrique (réseau) → électrique adaptée → mécanique de rotation → mécanique à couple élevé → translation du vantail.' },
+  { n: 'Vélo à assistance électrique', c: ['Batterie lithium', 'Contrôleur (onduleur)', 'Moteur brushless', 'Réducteur et chaîne', 'Roue arrière', 'Capteur de couple au pédalier', 'Calculateur', 'Écran de bord'], f: 'électrique (batterie) → électrique triphasée → mécanique de rotation → rotation de la roue → déplacement du vélo.' },
+  { n: 'Perceuse sans fil', c: ['Batterie', 'Variateur MLI', 'Moteur à courant continu', 'Réducteur épicycloïdal', 'Mandrin et foret', 'Capteur de gâchette', 'Carte de commande', 'Voyant LED'], f: 'électrique (batterie) → électrique réglée → mécanique de rotation rapide → rotation lente à fort couple → perçage.' }
+];
+let S1 = { s: 0, a: {}, ok: false };
+function mountL1(root) {
+  const sy = SYS[S1.s], opts = sy.c.slice().sort((a, b) => a.localeCompare(b, 'fr')), sels = [], vh = h('div');
+  function paint() {
+    let n = 0;
+    sels.forEach((s, i) => { const g = S1.a[i] === sy.c[i]; if (g) n++; s.value = S1.a[i] || ''; s.className = 'sel' + (S1.ok ? (g ? ' good' : S1.a[i] ? ' bad' : '') : ''); });
+    vh.innerHTML = '';
+    if (S1.ok) vh.append(verdict(n === 8 ? '<b>Chaîne complète.</b> Flux d’énergie : ' + sy.f : '<b>' + n + ' / 8</b> affectations correctes. Relisez la définition de chaque fonction.', n === 8 ? 'yes' : 'warn'));
+  }
+  const rows = FN.map((f, i) => {
+    const sel = h('select', { class: 'sel', 'aria-label': f, onchange: e => { S1.a[i] = e.target.value; S1.ok = false; paint(); } },
+      h('option', { value: '' }, '— choisir —'), opts.map(o => h('option', { value: o }, o)));
+    sels.push(sel);
+    return h('tr', null, h('td', { class: i < 5 ? 'tp' : 'ti' }, i < 5 ? 'Puissance' : 'Information'), h('td', null, h('b', null, f)), h('td', null, sel));
+  });
+  root.append(h('h2', null, 'Reconstituer la chaîne fonctionnelle'),
+    h('p', null, 'Affectez à chaque fonction le constituant du système qui la réalise, puis vérifiez.'),
+    h('div', { class: 'formula', html: '<b>Information</b> : Acquérir → Traiter → Communiquer<br><b>Puissance</b> : Alimenter → Moduler → Convertir → Transmettre → Agir' }),
+    chipsRow(SYS.map((x, i) => [i, x.n]), S1.s, i => { S1 = { s: i, a: {}, ok: false }; mountWs(); }, 'Système étudié'),
+    h('div', { class: 'dwrap' }, h('table', { class: 'kv' }, h('thead', null, h('tr', null, ['Chaîne', 'Fonction', 'Constituant'].map(t => h('th', null, t)))), h('tbody', null, rows))),
+    h('div', { class: 'files' },
+      h('button', { class: 'btn pri', type: 'button', onclick: () => { S1.ok = true; paint(); } }, 'Vérifier'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { sy.c.forEach((c, i) => { S1.a[i] = c; }); S1.ok = true; paint(); } }, 'Afficher la solution')), vh);
+  paint();
+}
+
+/* ---------- atelier 2 : transmetteurs et réversibilité ---------- */
+let S2 = { a: 10, f: .1, ge: .97, gt: .95, dir: 'd' };
+const tg = x => Math.tan(x * Math.PI / 180);
+function visEta(a, f) { const p = Math.atan(f) * 180 / Math.PI; return { p, d: tg(a) / tg(a + p), r: a > p ? tg(a - p) / tg(a) : 0 }; }
+function mountL2(root) {
+  const resH = h('div');
+  function draw() {
+    const v = visEta(S2.a, S2.f), st = [['Roue et vis sans fin', v.d, v.r], ['Engrenages', S2.ge, S2.ge], ['Tambour', S2.gt, S2.gt]];
+    const dir = S2.dir === 'd', seq = dir ? st : st.slice().reverse();
+    let P = 100; const nodes = [[dir ? 'Moteur (entrée)' : 'Charge (entrée)', 100]];
+    seq.forEach(s => { P *= dir ? s[1] : s[2]; nodes.push(['Après ' + s[0].toLowerCase(), P]); });
+    nodes[nodes.length - 1][0] = dir ? 'Charge (sortie)' : 'Moteur (sortie)';
+    const ed = 100 * v.d * S2.ge * S2.gt, er = 100 * v.r * S2.ge * S2.gt;
+    resH.innerHTML = '';
+    resH.append(chipsRow([['d', 'Sens direct : moteur → charge'], ['r', 'Sens inverse : charge → moteur']], S2.dir, k => { S2.dir = k; draw(); }, 'Sens de la puissance'),
+      h('div', { class: 'plotbox' }, h('div', { class: 'ptitle' }, 'Puissance transmise le long de la chaîne (100 % à l’entrée)'),
+        nodes.map(n => h('div', { class: 'pf' }, h('span', null, n[0]), h('div', { class: 'pbar' }, h('i', { class: dir ? '' : 'rev', style: 'width:' + n[1] + '%' })), h('b', null, nf(n[1], 1) + ' %')))),
+      stats([['Rendement direct global', nf(ed, 1) + ' %'], ['Rendement inverse global', nf(er, 1) + ' %'], ['Angle de frottement φ', nf(v.p, 1) + '°']]),
+      v.r === 0 ? verdict('<b>Irréversible</b> : α ≤ φ, la vis est arc-boutée. La charge ne peut pas entraîner le moteur (maintien sans frein), mais le rendement direct de la vis est de ' + nf(100 * v.d, 0) + ' % (< 50 %).', 'warn')
+        : verdict('<b>Réversible</b> : la charge peut entraîner le moteur. Un frein de maintien est nécessaire pour la bloquer.', 'yes'));
+  }
+  root.append(h('h2', null, 'Rendement direct et inverse d’une chaîne de transmission'),
+    h('p', null, 'Un moteur entraîne une charge par une roue et vis sans fin, un train d’engrenages et un tambour. Réglez le frottement et l’angle d’hélice, puis comparez les deux sens.'),
+    h('div', { class: 'opts' },
+      sld({ id: 'sa', min: 1, max: 30, step: .5, val: S2.a, label: 'α', unit: '°', d: 1, on: v => { S2.a = v; draw(); } }),
+      sld({ id: 'sf', min: 0, max: .4, step: .01, val: S2.f, label: 'f', d: 2, on: v => { S2.f = v; draw(); } }),
+      sld({ id: 'sg', min: .8, max: 1, step: .01, val: S2.ge, label: 'η engrenages', d: 2, on: v => { S2.ge = v; draw(); } }),
+      sld({ id: 'st', min: .8, max: 1, step: .01, val: S2.gt, label: 'η tambour', d: 2, on: v => { S2.gt = v; draw(); } })), resH);
+  draw();
+}
+
+/* ---------- atelier 3 : réversibilité des constituants ---------- */
+const REV = [
+  ['Moteur à courant continu', 'Réversible', 'Entraîné par la charge, il fonctionne en génératrice (freinage récupératif).'],
+  ['Pont de diodes (redresseur)', 'Irréversible', 'Les diodes ne conduisent que dans un sens : l’énergie ne peut pas revenir vers le réseau.'],
+  ['Engrenage cylindrique', 'Réversible', 'Rendement élevé dans les deux sens : la charge peut entraîner le moteur.'],
+  ['Roue et vis sans fin à filet faible', 'Irréversible', 'Angle d’hélice inférieur à l’angle de frottement : arc-boutement.'],
+  ['Vérin hydraulique', 'Réversible', 'Une force sur la tige met l’huile sous pression : l’énergie remonte côté fluide.'],
+  ['Hacheur à quatre quadrants', 'Réversible', 'Tension et courant de signes quelconques : la récupération d’énergie est possible.'],
+  ['Batterie rechargeable', 'Réversible', 'Elle fournit de l’énergie en décharge et en reçoit en charge.'],
+  ['Poulies et courroie', 'Réversible', 'Hors glissement excessif, la courroie transmet dans les deux sens.']
+];
+let S3 = { a: {}, ok: false };
+function mountL3(root) {
+  const sels = [], vh = h('div'), whys = [];
+  function paint() {
+    let n = 0;
+    REV.forEach((r, i) => { const g = S3.a[i] === r[1]; if (g) n++; sels[i].value = S3.a[i] || ''; sels[i].className = 'sel' + (S3.ok ? (g ? ' good' : S3.a[i] ? ' bad' : '') : ''); whys[i].textContent = S3.ok ? r[2] : ''; });
+    vh.innerHTML = ''; if (S3.ok) vh.append(verdict('<b>' + n + ' / ' + REV.length + '</b> classements corrects.', n === REV.length ? 'yes' : 'warn'));
+  }
+  const rows = REV.map((r, i) => {
+    const sel = h('select', { class: 'sel', 'aria-label': r[0], onchange: e => { S3.a[i] = e.target.value; S3.ok = false; paint(); } },
+      h('option', { value: '' }, '— choisir —'), h('option', { value: 'Réversible' }, 'Réversible'), h('option', { value: 'Irréversible' }, 'Irréversible'));
+    const w = h('td', { class: 'small' }); sels.push(sel); whys.push(w);
+    return h('tr', null, h('td', null, h('b', null, r[0])), h('td', null, sel), w);
+  });
+  root.append(h('h2', null, 'Réversible ou irréversible ?'),
+    h('p', null, 'Un constituant est réversible si l’énergie peut le traverser dans les deux sens. Classez ces constituants de chaînes de puissance.'),
+    h('div', { class: 'dwrap' }, h('table', { class: 'kv' }, h('thead', null, h('tr', null, ['Constituant', 'Votre choix', 'Justification'].map(t => h('th', null, t)))), h('tbody', null, rows))),
+    h('div', { class: 'files' }, h('button', { class: 'btn pri', type: 'button', onclick: () => { S3.ok = true; paint(); } }, 'Vérifier'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { REV.forEach((r, i) => { S3.a[i] = r[1]; }); S3.ok = true; paint(); } }, 'Afficher la solution')), vh);
+  paint();
+}
+WORKSHOPS.push({ id: 'l1', title: 'Chaînes fonctionnelles', hint: 'Affectez chaque constituant à sa fonction : trois fonctions pour l’information, cinq pour la puissance.', mount: mountL1, leave: stopAll, reset: () => { S1 = { s: 0, a: {}, ok: false }; } });
+WORKSHOPS.push({ id: 'l2', title: 'Transmetteurs et rendement', hint: 'Faites varier α et f : la vis devient irréversible quand l’angle d’hélice passe sous l’angle de frottement.', mount: mountL2, leave: stopAll, reset: () => { S2 = { a: 10, f: .1, ge: .97, gt: .95, dir: 'd' }; } });
+WORKSHOPS.push({ id: 'l3', title: 'Réversibilité des constituants', hint: 'Classez les constituants selon que l’énergie peut les traverser dans les deux sens ou non.', mount: mountL3, leave: stopAll, reset: () => { S3 = { a: {}, ok: false }; } });
+
+/* ---------- activités ---------- */
+const ACT = {
+  l1: { title: 'Chaînes fonctionnelles', level: 'Niveau 1 · Découvrir', time: '15 min', course: 'chaines',
+    goal: 'Identifier les fonctions des chaînes d’information et de puissance et les constituants qui les réalisent.',
+    steps: ['Choisissez le portail automatique, affectez un constituant à chaque fonction, puis vérifiez.', 'Corrigez vos erreurs et lisez la succession des formes d’énergie le long de la chaîne.', 'Recommencez avec le vélo à assistance électrique : quels constituants changent de nature, quelles fonctions restent identiques ?'],
+    defi: { q: 'Dans la perceuse sans fil, quel constituant réalise « Moduler » ? Pourquoi n’est-ce pas le moteur ?', a: 'Le <b>variateur MLI</b>, commandé par la gâchette, règle la puissance envoyée au moteur. Le moteur <b>convertit</b> l’énergie électrique en énergie mécanique, il ne la règle pas.' },
+    qcm: [
+      { q: 'Quelle fonction de la chaîne de puissance adapte l’énergie à la commande (préactionneur) ?', o: ['Moduler', 'Acquérir', 'Agir', 'Communiquer'], a: 0, w: 'Contacteur, variateur ou distributeur modulent la puissance envoyée à l’actionneur.' },
+      { q: 'Dans quelle chaîne se trouve la fonction « Traiter » ?', o: ['La chaîne d’information', 'La chaîne de puissance', 'Les deux', 'Aucune'], a: 0, w: 'Acquérir, traiter et communiquer forment la chaîne d’information.' },
+      { q: 'Un moteur électrique réalise la fonction :', o: ['Convertir', 'Alimenter', 'Transmettre', 'Acquérir'], a: 0, w: 'Il convertit l’énergie électrique en énergie mécanique : c’est l’actionneur.' }] },
+  l2: { title: 'Transmetteurs et rendement', level: 'Niveau 2 · Expérimenter', time: '25 min', course: 'rendement',
+    goal: 'Relier l’angle d’hélice, le frottement et la réversibilité, et calculer un rendement de chaîne dans les deux sens.',
+    steps: ['Réglez α = 10° et f = 0,1 : relevez les rendements direct et inverse globaux.', 'Diminuez α jusqu’à ce que le rendement inverse tombe à zéro : quelle condition entre α et φ obtenez-vous ?', 'Réglez f = 0 : que valent les rendements de la vis dans les deux sens ?', 'Passez en sens inverse : où la puissance est-elle perdue ?'],
+    defi: { q: 'Avec α = 10° et f = 0,1, calculez les rendements direct et inverse de la vis.', a: 'φ = arctan 0,1 ≈ 5,7°. Direct : tan 10° / tan 15,7° ≈ <b>0,63</b>. Inverse : tan 4,3° / tan 10° ≈ <b>0,43</b>.' },
+    qcm: [
+      { q: 'Si α < φ pour une vis ou une roue et vis sans fin, le système est :', o: ['Irréversible (arc-bouté)', 'Réversible', 'Sans frottement', 'Impossible'], a: 0, w: 'Quand tan α ≤ f, la charge ne peut plus entraîner le moteur.' },
+      { q: 'On augmente le coefficient de frottement f. Le rendement direct de la vis :', o: ['Diminue', 'Augmente', 'Reste constant', 'Devient nul'], a: 0, w: 'η = tan α / tan(α + φ) diminue quand φ augmente.' },
+      { q: 'Le rendement global de transmetteurs en série est :', o: ['Le produit des rendements', 'La somme des rendements', 'Le plus grand des rendements', 'La moyenne des rendements'], a: 0, w: 'P sortie = η₁ · η₂ · η₃ · P entrée.' }] },
+  l3: { title: 'Réversibilité des constituants', level: 'Niveau 1 · Découvrir', time: '15 min', course: 'reversibilite',
+    goal: 'Savoir si l’énergie peut traverser un constituant dans les deux sens et en tirer les conséquences pour la chaîne.',
+    steps: ['Classez chaque constituant, puis vérifiez.', 'Pour chaque erreur, lisez la justification.', 'Cherchez une chaîne où un constituant irréversible empêche la récupération d’énergie.'],
+    defi: { q: 'Pourquoi un ascenseur alimenté par un pont de diodes ne peut-il pas renvoyer d’énergie au réseau en descente ?', a: 'Le redresseur est <b>irréversible</b> : l’énergie récupérée doit être dissipée dans une résistance de freinage, sauf avec un convertisseur réversible.' },
+    qcm: [
+      { q: 'Un pont de diodes est-il réversible ?', o: ['Non, les diodes ne conduisent que dans un sens', 'Oui', 'Oui, avec un condensateur', 'Seulement à haute tension'], a: 0, w: 'L’énergie ne peut pas revenir vers la source.' },
+      { q: 'Un moteur à courant continu entraîné par la charge se comporte comme :', o: ['Une génératrice', 'Un condensateur', 'Une résistance pure', 'Un interrupteur ouvert'], a: 0, w: 'Il convertit l’énergie mécanique en énergie électrique : freinage récupératif.' },
+      { q: 'Quel avantage présente un système irréversible pour une charge qui doit rester en position ?', o: ['Il la maintient sans frein', 'Il a un meilleur rendement', 'Il consomme moins en montée', 'Il n’a pas de pertes'], a: 0, w: 'L’arc-boutement empêche la descente, au prix d’un faible rendement direct.' }] }
+};
+
+/* ---------- cours ---------- */
+const COURSE = [];
+COURSE.push({ id: 'chaines', t: 'Les chaînes fonctionnelles', h: `
+<p>Un système technique se décrit par deux chaînes qui coopèrent : la <b>chaîne d’information</b> et la <b>chaîne de puissance</b> (ou d’énergie).</p>
+<div class="formula"><b>Information</b> : Acquérir → Traiter → Communiquer<br><b>Puissance</b> : Alimenter → Moduler → Convertir → Transmettre → Agir</div>
+<ul><li><b>Alimenter</b> : source d’énergie (réseau, batterie, réservoir).</li><li><b>Moduler</b> : le préactionneur adapte la puissance aux ordres (contacteur, variateur, distributeur).</li><li><b>Convertir</b> : l’actionneur change la forme d’énergie (moteur, vérin).</li><li><b>Transmettre</b> : le transmetteur adapte le mouvement (réducteur, vis-écrou, courroie).</li><li><b>Agir</b> : l’effecteur agit sur la matière d’œuvre.</li></ul>
+<div class="retain"><b>À retenir.</b> Les flux échangés sont de trois natures : matière, énergie, information. La chaîne d’information commande la chaîne de puissance.</div>` });
+COURSE.push({ id: 'reversibilite', t: 'Réversibilité', h: `
+<p>Un constituant est <b>réversible</b> si l’énergie peut le traverser dans les deux sens : la charge peut alors entraîner l’actionneur (freinage, descente, récupération).</p>
+<ul><li>Moteur à courant continu : réversible (génératrice).</li><li>Pont de diodes : irréversible.</li><li>Engrenage, poulies-courroie, pignon-crémaillère : réversibles.</li><li>Vis-écrou et roue et vis sans fin : réversibles ou non selon l’angle d’hélice α et l’angle de frottement φ, avec tan φ = <i>f</i>.</li></ul>
+<div class="formula">Réversible si <i>α</i> &gt; <i>φ</i> &nbsp;&nbsp; Irréversible (arc-boutement) si <i>α</i> ≤ <i>φ</i></div>
+<div class="retain"><b>À retenir.</b> Irréversible : la charge se maintient sans frein, mais l’énergie ne peut pas être récupérée et le rendement direct est inférieur à 50 %.</div>` });
+COURSE.push({ id: 'rendement', t: 'Rendement d’une chaîne', h: `
+<p>Le <b>rendement</b> est le rapport de la puissance de sortie à la puissance d’entrée. Pour des transmetteurs en série :</p>
+<div class="formula"><i>η</i> = <i>P</i><sub>sortie</sub> / <i>P</i><sub>entrée</sub> = <i>η</i><sub>1</sub> × <i>η</i><sub>2</sub> × … × <i>η</i><sub><i>n</i></sub></div>
+<p>Pour une vis (filet d’angle <i>α</i>, frottement <i>f</i> = tan <i>φ</i>) :</p>
+<div class="formula">Direct : <i>η</i> = tan <i>α</i> / tan(<i>α</i> + <i>φ</i>) &nbsp;&nbsp; Inverse : <i>η′</i> = tan(<i>α</i> − <i>φ</i>) / tan <i>α</i> (si <i>α</i> &gt; <i>φ</i>)</div>
+<div class="retain"><b>À retenir.</b> Le rendement dépend du sens de transmission. Dans le sens inverse, il est nul si le système est arc-bouté.</div>` });
+
+/* ---------- interface ---------- */
+const UI = { cur: 'l1' };
+const AS = { key: 'l1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
+const CS = { open: false, id: 'principe' };
+function actSave() { lsSet(KEYS.act, AS.st); }
+function actState() { return AS.st[AS.key] || (AS.st[AS.key] = { a: {}, checked: false, shown: false }); }
+function actScore(a) { const s = actState(); return a.qcm.filter((q, i) => s.a[i] === q.a).length; }
+function wsById(id) { return WORKSHOPS.find(w => w.id === id) || WORKSHOPS[0]; }
+function renderSeg() {
+  const seg = $('#wsSeg'); seg.innerHTML = '';
+  WORKSHOPS.forEach((w, i) => seg.append(h('button', { type: 'button', role: 'tab', 'aria-pressed': w.id === UI.cur ? 'true' : 'false', 'aria-selected': w.id === UI.cur ? 'true' : 'false', onclick: () => gotoWs(w.id) }, (i + 1) + '. ' + w.title)));
+}
+function mountWs() {
+  const w = wsById(UI.cur), root = $('#ws');
+  $('#hint').textContent = w.hint; root.innerHTML = '';
+  stopAll(); w.mount(root);
+  const sc = $('#scroller'); if (sc) sc.scrollTop = 0;
+}
+function gotoWs(id) {
+  const old = wsById(UI.cur); if (old.leave) old.leave();
+  if (CS.open) { CS.open = false; renderCourse(); }
+  UI.cur = id; AS.key = id; AS.tab = 'steps';
+  renderSeg(); mountWs(); renderAct();
+}
+function renderAct() {
+  const box = $('#act'), btn = $('#bAct');
+  btn.setAttribute('aria-pressed', AS.open ? 'true' : 'false'); btn.classList.toggle('pri', AS.open);
+  box.hidden = !AS.open;
+  if (!AS.open) { box.innerHTML = ''; return; }
+  const oldB = box.querySelector('.pbody'), tag = AS.key + '|' + AS.tab, keep = oldB && box.dataset.k === tag ? oldB.scrollTop : 0;
+  box.dataset.k = tag;
+  box.innerHTML = '';
+  const a = ACT[AS.key];
+  const close = h('button', { class: 'btn sm', type: 'button', onclick: () => { AS.open = false; renderAct(); } }, 'Fermer');
+  box.append(h('div', { class: 'phead' }, h('b', null, 'Activité'), h('span', { class: 'sub' }, a.title), close));
+  const nq = a.qcm.length;
+  box.append(h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'steps' ? 'true' : 'false', onclick: () => { AS.tab = 'steps'; renderAct(); } }, 'Consignes'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'qcm' ? 'true' : 'false', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Questions (' + nq + ')')));
+  const body = h('div', { class: 'pbody' });
+  if (AS.tab === 'steps') {
+    body.append(h('p', { class: 'small' }, a.level + ' · environ ' + a.time), h('div', { class: 'goal' }, h('b', null, 'Objectif. '), a.goal));
+    body.append(h('ol', { class: 'steps' }, a.steps.map(s => h('li', { html: s }))));
+    body.append(h('div', { class: 'defi' }, h('b', null, 'Défi'), h('p', { html: a.defi.q }), h('details', null, h('summary', null, 'Voir la réponse'), h('p', { html: a.defi.a }))));
+    if (a.course) body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: () => openCourse(a.course) }, 'Voir le cours : ' + courseSection(a.course).t)));
+    body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: ev => {
+      const b = ev.currentTarget;
+      if (!AS.arm) { b.textContent = 'Confirmer ? Votre travail sera effacé'; AS.arm = setTimeout(() => { b.textContent = 'Recommencer l’atelier'; AS.arm = null; }, 3500); return; }
+      clearTimeout(AS.arm); AS.arm = null; wsById(UI.cur).reset(); mountWs(); renderAct(); } }, 'Recommencer l’atelier')));
+    body.append(h('p', null, h('button', { class: 'btn pri', type: 'button', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Passer aux questions')));
+  } else {
+    const s = actState(), show = s.checked || s.shown;
+    a.qcm.forEach((q, i) => {
+      const fs = h('fieldset', { class: 'q' }, h('legend', null, (i + 1) + '. ' + q.q));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = s.checked && !s.shown && s.a[i] === j && j !== q.a;
+        const inp = h('input', { type: 'radio', name: 'q' + i, checked: show && s.shown ? j === q.a : s.a[i] === j, disabled: show });
+        inp.addEventListener('change', () => { s.a[i] = j; actSave(); renderAct(); });
+        fs.append(h('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, h('span', null, o + (good ? '  ✓' : '') + (bad ? '  ✗' : ''))));
+      });
+      if (show) { const miss = s.a[i] == null && !s.shown; fs.append(h('p', { class: 'why' }, (miss ? 'Sans réponse. ' : '') + q.w)); }
+      body.append(fs);
+    });
+    const done = Object.keys(s.a).length;
+    body.append(h('p', { class: 'small' }, s.shown ? 'Réponses affichées.' : s.checked ? '' : done + ' réponse(s) sur ' + nq + '.'));
+    if (s.checked && !s.shown) body.append(h('p', { class: 'score' }, 'Score : ' + actScore(a) + ' / ' + nq));
+    const row = h('div', { class: 'files' });
+    if (!show) row.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { s.checked = true; actSave(); renderAct(); } }, 'Corriger'));
+    row.append(h('button', { class: 'btn', type: 'button', onclick: () => { s.shown = true; actSave(); renderAct(); } }, 'Afficher les réponses'));
+    if (show) row.append(h('button', { class: 'btn', type: 'button', onclick: () => { AS.st[AS.key] = { a: {}, checked: false, shown: false }; actSave(); renderAct(); } }, 'Recommencer'));
+    body.append(row);
+  }
+  box.append(body); body.scrollTop = keep;
+}
+function actToggle() { if (CS.open) { CS.open = false; renderCourse(); } AS.open = !AS.open; renderAct(); }
+$('#bAct').addEventListener('click', actToggle);
+
+function courseSection(id) { return COURSE.find(s => s.id === id) || COURSE[0]; }
+function renderCourse() {
+  const box = $('#course'), btn = $('#bCourse'), work = $('#work');
+  btn.setAttribute('aria-pressed', CS.open ? 'true' : 'false'); btn.classList.toggle('pri', CS.open);
+  box.hidden = !CS.open; work.hidden = CS.open; $('#modes').hidden = CS.open;
+  if (!CS.open) { box.innerHTML = ''; if (UI.mounted) { mountWs(); } return; }
+  stopAll();
+  box.innerHTML = '';
+  const cur = courseSection(CS.id), idx = COURSE.indexOf(cur);
+  const go = id => { CS.id = id; renderCourse(); };
+  const nav = h('nav', { class: 'ctoc', 'aria-label': 'Sommaire du cours' }, COURSE.map((s, i) => h('button', { type: 'button', class: s.id === cur.id ? 'on' : '', 'aria-current': s.id === cur.id ? 'true' : 'false', onclick: () => go(s.id) }, (i + 1) + '. ' + s.t)));
+  const sel = h('select', { class: 'ctoc-sel', 'aria-label': 'Choisir une section', onchange: e => go(e.target.value) }, COURSE.map((s, i) => h('option', { value: s.id, selected: s.id === cur.id }, (i + 1) + '. ' + s.t)));
+  const art = h('article', { class: 'cbody' });
+  art.append(h('p', { class: 'ckick' }, 'Cours · section ' + (idx + 1) + ' sur ' + COURSE.length), h('h2', null, cur.t), h('div', { class: 'math', html: cur.h }));
+  art.append(h('div', { class: 'cpn' },
+    idx > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => go(COURSE[idx - 1].id) }, '← ' + COURSE[idx - 1].t) : h('span'),
+    idx < COURSE.length - 1 ? h('button', { class: 'btn pri', type: 'button', onclick: () => go(COURSE[idx + 1].id) }, COURSE[idx + 1].t + ' →') : h('span')));
+  const top = h('div', { class: 'ctop' }, h('b', null, 'Cours : chaînes fonctionnelles et réversibilité'), h('button', { class: 'btn pri sm', type: 'button', onclick: () => { CS.open = false; renderCourse(); } }, 'Retour à l’atelier'));
+  box.append(top, sel, h('div', { class: 'cwrap' }, nav, art));
+  const sc = box.querySelector('.cwrap'); if (sc) sc.scrollTop = 0; box.scrollTop = 0;
+}
+function openCourse(id) { if (id) CS.id = id; CS.open = true; renderCourse(); }
+$('#bCourse').addEventListener('click', () => { CS.open = !CS.open; renderCourse(); });
+
+function closeDlg() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; }
+function openDlg(title, body) {
+  const d = $('#dlg'); d.innerHTML = ''; d.hidden = false;
+  d.append(h('div', { class: 'dlgbox', role: 'dialog', 'aria-label': title }, h('header', null, h('b', null, title), h('button', { class: 'btn sm', type: 'button', onclick: closeDlg }, 'Fermer')), h('div', { class: 'dbody' }, body)));
+  d.onclick = ev => { if (ev.target === d) closeDlg(); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
+$('#bHelp').addEventListener('click', () => {
+  openDlg('Aide', h('div', { html: '<p>Trois ateliers sur les chaînes fonctionnelles : reconstituer la chaîne d’information et de puissance d’un système, comparer le rendement direct et inverse d’une chaîne de transmission, et classer des constituants réversibles ou irréversibles.</p>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut.</li><li>Affectez les constituants avec les listes déroulantes, puis cliquez sur <b>Vérifier</b>.</li><li>Faites glisser les <b>curseurs</b> pour changer l’angle d’hélice, le frottement et les rendements.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> rappelle les notions et le bouton <b>Quiz</b> regroupe toutes les questions.</li></ul>' +
+    '<h3>Vos données</h3><p>Les réponses au QCM sont mémorisées dans ce navigateur uniquement.</p>' }));
+});
+(function init() { AS.open = !isSmall(); renderSeg(); mountWs(); renderAct(); renderCourse(); UI.mounted = true; })();
+</script>
+
+<script>
+/* ===== Charte commune SII : vue Quiz (QCM de synthèse des ateliers) et thème commun ===== */
+(function () {
+  const q$ = s => document.querySelector(s);
+  const mk = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v); }
+    kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  /* --- banque de questions : tous les QCM des activités --- */
+  const QUIZ = [];
+  const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
+  const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
+  try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
+  const KEY = 'sii-quiz-' + location.pathname;
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+  if (!st || !st.a) st = { a: {}, checked: false, shown: false };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
+  const QS = { open: false };
+  const bQ = q$('#bQuiz'), box = q$('#quiz');
+  if (!QUIZ.length && bQ) bQ.hidden = true;
+  function setFull(on) { const w = q$('#work'), m = q$('#modes'); if (w) w.hidden = on; if (m) m.hidden = on; }
+  function render() {
+    if (!box) return;
+    bQ.setAttribute('aria-pressed', QS.open ? 'true' : 'false'); bQ.classList.toggle('pri', QS.open);
+    box.hidden = !QS.open;
+    if (!QS.open) { box.innerHTML = ''; return; }
+    const keep = box.querySelector('.qwrap') ? box.querySelector('.qwrap').scrollTop : 0;
+    box.innerHTML = '';
+    const show = st.checked || st.shown, n = QUIZ.length;
+    const body = mk('div', { class: 'qbody' }, mk('p', { class: 'ckick' }, 'Quiz de synthèse · ' + n + ' questions'), mk('h2', null, 'Quiz'),
+      mk('p', { class: 'small' }, 'Toutes les questions des activités de la page, avec correction. L’atelier d’origine est indiqué à côté de chaque question.'));
+    QUIZ.forEach((q, i) => {
+      const fs = mk('fieldset', { class: 'q' }, mk('legend', null, (i + 1) + '. ', mk('span', { html: q.q }), q.c ? mk('span', { class: 'qtag' }, q.c) : null));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = st.checked && !st.shown && st.a[i] === j && j !== q.a;
+        const inp = mk('input', { type: 'radio', name: 'qz' + i, disabled: show });
+        inp.checked = show && st.shown ? j === q.a : st.a[i] === j;
+        inp.addEventListener('change', () => { st.a[i] = j; save(); render(); });
+        fs.append(mk('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, mk('span', { html: o + (good ? '  ✓' : '') + (bad ? '  ✗' : '') })));
+      });
+      if (show) fs.append(mk('p', { class: 'why', html: (st.a[i] == null && !st.shown ? 'Sans réponse. ' : '') + q.w }));
+      body.append(fs);
+    });
+    const score = QUIZ.filter((q, i) => st.a[i] === q.a).length;
+    body.append(mk('p', { class: 'small' }, st.shown ? 'Réponses affichées.' : st.checked ? '' : Object.keys(st.a).length + ' réponse(s) sur ' + n + '.'));
+    if (st.checked && !st.shown) body.append(mk('p', { class: 'score' }, 'Score : ' + score + ' / ' + n));
+    const row = mk('div', { class: 'files' });
+    if (!show) row.append(mk('button', { class: 'btn pri', type: 'button', onclick: () => { st.checked = true; save(); render(); } }, 'Corriger'));
+    row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st.shown = true; save(); render(); } }, 'Afficher les réponses'));
+    if (show) row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st = { a: {}, checked: false, shown: false }; save(); render(); } }, 'Recommencer'));
+    body.append(row);
+    const wrap = mk('div', { class: 'qwrap' }, body);
+    box.append(mk('div', { class: 'ctop' }, mk('b', null, 'Quiz'), mk('button', { class: 'btn pri sm', type: 'button', onclick: () => close() }, 'Retour à l’atelier')), wrap);
+    wrap.scrollTop = keep;
+  }
+  function courseOpen() { const c = q$('#course'); return c && !c.hidden; }
+  function open() { if (courseOpen()) q$('#bCourse').click(); QS.open = true; setFull(true); render(); }
+  function close() { if (!QS.open) return; QS.open = false; render(); if (!courseOpen()) setFull(false); remount(); }
+  if (bQ) bQ.addEventListener('click', () => QS.open ? close() : open());
+  const bC = q$('#bCourse'); if (bC) bC.addEventListener('click', () => { if (QS.open) { QS.open = false; render(); } }, true);
+  ['#wsSeg', '#tabs', '#bAct'].forEach(s => { const e = q$(s); if (e) e.addEventListener('click', () => { if (QS.open) close(); }, true); });
+  /* --- thème commun --- */
+  const bT = q$('#bThemeC'), native = q$('#bTheme');
+  const cur = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  function sync() { if (!bT) return; const d = cur() === 'dark'; bT.setAttribute('aria-pressed', d ? 'true' : 'false'); bT.title = d ? 'Passer en thème clair' : 'Passer en thème sombre'; }
+  function setTheme(t) {
+    if (native) { if (cur() !== t) native.click(); }
+    else { document.documentElement.setAttribute('data-theme', t); remount(); }
+    try { localStorage.setItem('sii-theme', t); } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('themechange')); sync();
+  }
+  if (bT) bT.addEventListener('click', () => setTheme(cur() === 'dark' ? 'light' : 'dark'));
+  let pref = null; try { pref = localStorage.getItem('sii-theme'); } catch (e) { /* stockage indisponible */ }
+  if (!pref && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) pref = 'dark';
+  if (pref && pref !== cur()) setTheme(pref); else sync();
+})();
+</script>
+</body></html>
