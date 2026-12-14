@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Atelier Chaînes fonctionnelles et réversibilité — SII · CPGE 1re année</title>
-<meta name="description" content="Trois ateliers sur les chaînes fonctionnelles : reconstituer la chaîne d’information et de puissance de trois systèmes, comparer le rendement direct et inverse d’une chaîne de transmission, classer les constituants réversibles ou non.">
+<meta name="description" content="Quatre ateliers sur les chaînes fonctionnelles : reconstituer la chaîne d’information et de puissance de trois systèmes, comparer le rendement direct et inverse d’une chaîne de transmission, classer les constituants réversibles ou non, observer des schémas cinématiques animés.">
 <script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -502,6 +502,87 @@ COURSE.push({ id: 'rendement', t: 'Rendement d’une chaîne', h: `
 <div class="formula">Direct : <i>η</i> = tan <i>α</i> / tan(<i>α</i> + <i>φ</i>) &nbsp;&nbsp; Inverse : <i>η′</i> = tan(<i>α</i> − <i>φ</i>) / tan <i>α</i> (si <i>α</i> &gt; <i>φ</i>)</div>
 <div class="retain"><b>À retenir.</b> Le rendement dépend du sens de transmission. Dans le sens inverse, il est nul si le système est arc-bouté.</div>` });
 
+/* ---------- atelier 4 : schémas cinématiques animés (conventions du catalogue TikZ : S0 gris, S1 bleu, S2 orange, S3 vert) ---------- */
+const NS = 'http://www.w3.org/2000/svg', C0 = '#5a6068', C1 = '#2e6da4', C2 = '#d98a12', C3 = '#2e8b3a', RAD = Math.PI / 180;
+function sv(tag, a, ...k) { const e = document.createElementNS(NS, tag); for (const n in a || {}) e.setAttribute(n, a[n]); k.flat().forEach(c => { if (c) e.append(c); }); return e; }
+const tx = (x, y, s, c) => { const e = sv('text', { x, y, fill: c || 'var(--fg)', 'font-size': 14, 'font-weight': 600, 'text-anchor': 'middle' }); e.textContent = s; return e; };
+const pc = (x, y, c) => sv('circle', { cx: x, cy: y, r: 7, fill: 'var(--panel)', stroke: c, 'stroke-width': 2.5 });
+const bati = (x, y, w) => { let d = `M${x - w / 2} ${y}H${x + w / 2}`; const n = Math.round(w / 12); for (let i = 0; i <= n; i++) d += `M${x - w / 2 + i * w / n} ${y}l-7 9`; return sv('path', { d, stroke: C0, 'stroke-width': 2, fill: 'none' }); };
+const gearD = (z, r) => { let d = ''; for (let i = 0; i < 4 * z; i++) { const a = 2 * Math.PI * (i - .5) / (4 * z), q = i % 4 < 2 ? r + 5 : r - 5; d += (i ? 'L' : 'M') + (q * Math.cos(a)).toFixed(1) + ' ' + (q * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+function gear(cx, cy, z, r, col) {
+  const p = sv('g', {}, sv('path', { d: gearD(z, r), fill: col, 'fill-opacity': .2, stroke: col, 'stroke-width': 2 }), sv('line', { x1: 0, y1: 0, x2: r - 9, y2: 0, stroke: col, 'stroke-width': 3 }));
+  const g = sv('g', { transform: `translate(${cx} ${cy})` }, p); g.rot = d => p.setAttribute('transform', `rotate(${d})`); return g;
+}
+let S4 = { m: 'eng', w: 20, z1: 12, z2: 24, zr: 30, nf: 1, a: 4, f: .1, drv: 'v', zp: 16, R: 1.2, L: 3.2, pause: false };
+function mountL4(root) {
+  const S = S4, host = h('div', { class: 'plotbox' }), stH = h('div'), msgH = h('div'), ctl = h('div', { class: 'opts' });
+  let frame = () => {}, ph = 0, locked = false;
+  function info(list) { const bs = stH.querySelectorAll('.stat b'); if (bs.length === list.length) list.forEach((k, i) => { bs[i].textContent = k[1]; }); else stH.replaceChildren(stats(list)); }
+  function build() {
+    const s = sv('svg', { viewBox: '0 0 600 300', width: '100%', role: 'img', 'aria-label': 'Schéma cinématique animé' }); host.replaceChildren(s); locked = false; msgH.replaceChildren();
+    if (S.m === 'eng') {
+      const r1 = S.z1 * 4, r2 = S.z2 * 4, c1 = 300 - (r1 + r2) / 2, c2 = c1 + r1 + r2, g1 = gear(c1, 150, S.z1, r1, C1), g2 = gear(c2, 150, S.z2, r2, C2);
+      s.append(g1, g2, pc(c1, 150, C0), pc(c2, 150, C0), tx(c1, 185, '1', C1), tx(c2, 185, '2', C2), sv('circle', { cx: c1 + r1, cy: 150, r: 3, fill: 'var(--fg)' }), tx(c1 + r1 + 4, 140, 'I'));
+      frame = p => { g1.rot(p / RAD); g2.rot(180 - 180 / S.z2 - S.z1 / S.z2 * p / RAD); };
+      info([['ω₂ / ω₁ = −Z₁ / Z₂', nfx(-S.z1 / S.z2, 2)], ['ω₂', nfx(-S.z1 / S.z2 * S.w, 1) + ' tr/min']]);
+    } else if (S.m === 'vis') {
+      const r = S.zr * 2.4, cy = 190, vy = cy - r - 14, lead = 24, q = lead / S.nf, gw = gear(300, cy, S.zr, r, C2), id = 'cp' + Math.random().toString(36).slice(2, 6), v = visEta(S.a, S.f);
+      let d = ''; for (let k = -2; k < 340 / q + 2; k++) d += `M${130 + k * q} ${vy - 14}l${q * .6} 28`;
+      const thr = sv('path', { d, stroke: C1, 'stroke-width': 2, fill: 'none' });
+      s.append(sv('clipPath', { id }, sv('rect', { x: 130, y: vy - 14, width: 340, height: 28 })), sv('rect', { x: 130, y: vy - 14, width: 340, height: 28, fill: C1, 'fill-opacity': .15, stroke: C1, 'stroke-width': 2 }),
+        sv('g', { 'clip-path': `url(#${id})` }, thr), sv('line', { x1: 115, y1: vy, x2: 485, y2: vy, stroke: C0, 'stroke-dasharray': '10 3 2 3' }), gw, pc(300, cy, C0), pc(150, vy, C0), pc(450, vy, C0), tx(190, vy - 22, '1 (vis)', C1), tx(300, cy + 5, '2', C2));
+      locked = S.drv === 'r' && v.r === 0;
+      frame = p => { const av = S.drv === 'v' ? p : p * S.zr / S.nf, aw = S.drv === 'v' ? p * S.nf / S.zr : p; thr.setAttribute('transform', `translate(${(av / (2 * Math.PI) * lead) % q} 0)`); gw.rot(aw / RAD); };
+      info([['ω roue / ω vis = filets / Z', nfx(S.nf / S.zr, 3)], ['Rendement direct', nf(100 * v.d, 0) + ' %'], ['Rendement inverse', nf(100 * v.r, 0) + ' %']]);
+      if (locked) msgH.append(verdict('<b>Arc-boutement</b> : α ≤ φ, la roue ne peut pas entraîner la vis. Le mécanisme est irréversible, il se maintient seul.', 'warn'));
+      else if (S.drv === 'r') msgH.append(verdict('<b>Réversible</b> : la roue entraîne la vis, qui tourne beaucoup plus vite.', 'yes'));
+    } else if (S.m === 'pig') {
+      const r = S.zp * 4, cx = 300, cy = 90, yp = cy + r, p = 8 * Math.PI, gp = gear(cx, cy, S.zp, r, C1); let d = '';
+      for (let k = -12; k < 700 / p + 12; k++) { const x = cx + p / 2 + k * p; d += `M${x - p * .3} ${yp + 5}L${x - p * .12} ${yp - 5}H${x + p * .12}L${x + p * .3} ${yp + 5}Z`; }
+      const rk = sv('path', { d, fill: C2, 'fill-opacity': .25, stroke: C2, 'stroke-width': 2 });
+      s.append(sv('rect', { x: -200, y: yp + 5, width: 1000, height: 30, fill: C2, 'fill-opacity': .18, stroke: C2, 'stroke-width': 2 }), rk, bati(300, yp + 46, 540), gp, pc(cx, cy, C0), tx(cx, cy + 5, '1', C1), tx(90, yp + 26, '2', C2),
+        sv('path', { d: `M470 ${yp + 70}H410M410 ${yp + 70}l10 -6M410 ${yp + 70}l10 6`, stroke: C0, 'stroke-width': 2, fill: 'none' }), tx(440, yp + 62, 'v'));
+      frame = pp => { gp.rot(90 + pp / RAD); rk.setAttribute('transform', `translate(${(-r * pp) % p} 0)`); };
+      const w = S.w * Math.PI / 30; info([['Rayon primitif R (module 2 mm)', S.zp + ' mm'], ['Vitesse v = R ω', nf(S.zp * w, 1) + ' mm/s'], ['Course par tour 2πR', nf(2 * Math.PI * S.zp, 0) + ' mm']]);
+    } else {
+      const u = 62, O = [130, 200], R = S.R * u, L = S.L * u, y = O[1], x1 = O[0] + L - R - 30, x2 = O[0] + L + R + 30;
+      const b1 = sv('line', { stroke: C1, 'stroke-width': 7, 'stroke-linecap': 'round' }), b2 = sv('line', { stroke: C2, 'stroke-width': 7, 'stroke-linecap': 'round' }), ps = sv('rect', { width: 56, height: 38, fill: C3, 'fill-opacity': .3, stroke: C3, 'stroke-width': 2 });
+      const pA = pc(0, 0, C1), pB = pc(0, 0, C3), cote = sv('path', { stroke: C0, 'stroke-width': 1.5, fill: 'none' }), lam = tx(0, y + 78, 'λ'), tA = tx(0, 0, 'A', C2), tB = tx(0, 0, 'B', C3);
+      s.append(sv('path', { d: `M${x1} ${y - 24}H${x2}M${x1} ${y + 24}H${x2}`, stroke: C0, 'stroke-width': 3, fill: 'none' }), bati(O[0], y + 8, 40), ps, b1, b2, pc(O[0], y, C0), pA, pB, cote, lam, tA, tB, tx(O[0] - 18, y + 24, 'O'), tx(O[0] + 22, y + 34, '1', C1), tx(x1 + 20, y - 30, '0', C0));
+      frame = t => {
+        const ax = O[0] + R * Math.cos(t), ay = y - R * Math.sin(t), bx = ax + Math.sqrt(L * L - R * R * Math.sin(t) ** 2), set = (e, o) => { for (const k in o) e.setAttribute(k, o[k]); };
+        set(b1, { x1: O[0], y1: y, x2: ax, y2: ay }); set(b2, { x1: ax, y1: ay, x2: bx, y2: y }); set(pA, { cx: ax, cy: ay }); set(pB, { cx: bx, cy: y }); set(ps, { x: bx - 28, y: y - 19 });
+        set(cote, { d: `M${O[0]} ${y + 60}H${bx}M${O[0]} ${y + 54}v12M${bx} ${y + 54}v12` }); set(lam, { x: (O[0] + bx) / 2 }); set(tA, { x: ax - 12, y: ay - 12 }); set(tB, { x: bx + 4, y: y - 28 });
+        info([['θ (entrée)', nf(((t / RAD) % 360 + 360) % 360, 0) + '°'], ['λ = OB (sortie)', nfx((bx - O[0]) / u, 2) + ' cm'], ['Course 2R', nfx(2 * S.R, 1) + ' cm']]);
+      };
+    }
+    frame(ph);
+  }
+  const setS = (k, v) => { S[k] = v; build(); };
+  const SL = { eng: [['z1', 8, 30, 1, 'Z₁', 0], ['z2', 8, 30, 1, 'Z₂', 0]], vis: [['zr', 20, 40, 1, 'Z roue', 0], ['nf', 1, 3, 1, 'filets', 0], ['a', 1, 30, .5, 'α', 1, '°'], ['f', 0, .4, .01, 'f', 2]], pig: [['zp', 10, 24, 1, 'Z pignon', 0]], bm: [['R', .8, 1.6, .1, 'R (cm)', 1], ['L', 2.5, 4, .1, 'L (cm)', 1]] };
+  ctl.append(sld({ id: 'sw', min: 2, max: 60, step: 1, val: S.w, label: 'ω entrée', unit: 'tr/min', d: 0, on: v => { S.w = v; if (S.m === 'pig') build(); } }));
+  SL[S.m].forEach(k => ctl.append(sld({ id: 's' + k[0], min: k[1], max: k[2], step: k[3], val: S[k[0]], label: k[4], unit: k[6], d: k[5], on: v => setS(k[0], v) })));
+  const pb = h('button', { class: 'btn', type: 'button', onclick: () => { S.pause = !S.pause; pb.textContent = S.pause ? 'Reprendre' : 'Pause'; } }, S.pause ? 'Reprendre' : 'Pause');
+  root.append(h('h2', null, 'Schémas cinématiques animés'),
+    h('p', null, 'Mêmes conventions que les schémas TikZ du catalogue : bâti hachuré, pivots à fond blanc, solides S0 (gris), S1 (bleu), S2 (orange), S3 (vert). Réglez le mécanisme et observez le mouvement.'),
+    chipsRow([['eng', 'Engrenages'], ['vis', 'Roue et vis sans fin'], ['pig', 'Pignon-crémaillère'], ['bm', 'Bielle-manivelle']], S.m, k => { S.m = k; mountWs(); }, 'Mécanisme'),
+    S.m === 'vis' ? chipsRow([['v', 'Entraînement par la vis'], ['r', 'Entraînement par la roue']], S.drv, k => { S.drv = k; ph = 0; mountWs(); }, 'Organe moteur') : '',
+    ctl, h('div', { class: 'files' }, pb), host, stH, msgH);
+  build();
+  let t0 = null, id = 0; const stop = () => { cancelAnimationFrame(id); TIMERS.delete(stop); };
+  const tick = ts => { if (t0 != null && !S.pause && !locked) ph += S.w * Math.PI / 30 * Math.min(.1, (ts - t0) / 1000); t0 = ts; frame(ph); id = requestAnimationFrame(tick); };
+  id = requestAnimationFrame(tick); TIMERS.add(stop);
+}
+WORKSHOPS.push({ id: 'l4', title: 'Schémas animés', hint: 'Choisissez un mécanisme, réglez les curseurs et observez le schéma cinématique en mouvement. Sur la vis sans fin, testez l’entraînement par la roue.', mount: mountL4, leave: stopAll, reset: () => { S4 = { m: 'eng', w: 20, z1: 12, z2: 24, zr: 30, nf: 1, a: 4, f: .1, drv: 'v', zp: 16, R: 1.2, L: 3.2, pause: false }; } });
+ACT.l4 = { title: 'Schémas cinématiques animés', level: 'Niveau 1 · Découvrir', time: '20 min', course: 'reversibilite',
+  goal: 'Relier un schéma cinématique animé aux rapports de vitesse, à la réversibilité et à la loi entrée-sortie.',
+  steps: ['Engrenages : réglez Z₁ = 12 et Z₂ = 24 ; lisez le rapport ω₂ / ω₁ et le sens de rotation de la roue 2.', 'Roue et vis sans fin : avec α = 4° et f = 0,1, entraînez par la vis, puis par la roue. Que se passe-t-il ?', 'Augmentez α jusqu’à ce que la roue puisse entraîner la vis : relevez l’angle limite et comparez-le à φ.', 'Bielle-manivelle : relevez λ pour θ = 0° puis 180° (mettez en pause) et comparez avec L ± R.'],
+  defi: { q: 'Pignon-crémaillère avec Z = 20 (module 2 mm) à 30 tr/min : quelle est la vitesse de la crémaillère ?', a: 'R = 20 mm et ω = 30 × π / 30 = π rad/s, donc v = R ω ≈ <b>63 mm/s</b>.' },
+  qcm: [
+    { q: 'Deux engrenages extérieurs de Z₁ = 12 et Z₂ = 24 : le rapport ω₂ / ω₁ vaut :', o: ['−1/2', '+1/2', '−2', '+2'], a: 0, w: 'ω₂ / ω₁ = −Z₁ / Z₂ = −1/2 : sens opposé, la roue 2 tourne deux fois moins vite.' },
+    { q: 'Une roue et vis sans fin avec α ≤ φ : la roue peut-elle entraîner la vis ?', o: ['Non, arc-boutement', 'Oui', 'Oui, mais plus lentement', 'Seulement à vide'], a: 0, w: 'Le système est irréversible : la roue est bloquée.' },
+    { q: 'Dans une bielle-manivelle de rayon R et de longueur L, la course du piston vaut :', o: ['2R', 'L', 'R + L', '2L'], a: 0, w: 'λ varie de L − R à L + R : la course est 2R.' }] };
+
 /* ---------- interface ---------- */
 const UI = { cur: 'l1' };
 const AS = { key: 'l1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
@@ -611,7 +692,7 @@ function openDlg(title, body) {
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
 $('#bHelp').addEventListener('click', () => {
-  openDlg('Aide', h('div', { html: '<p>Trois ateliers sur les chaînes fonctionnelles : reconstituer la chaîne d’information et de puissance d’un système, comparer le rendement direct et inverse d’une chaîne de transmission, et classer des constituants réversibles ou irréversibles.</p>' +
+  openDlg('Aide', h('div', { html: '<p>Quatre ateliers sur les chaînes fonctionnelles : reconstituer la chaîne d’information et de puissance d’un système, comparer le rendement direct et inverse d’une chaîne de transmission, classer des constituants réversibles ou irréversibles, et observer des schémas cinématiques animés (engrenages, roue et vis sans fin, pignon-crémaillère, bielle-manivelle).</p>' +
     '<h3>Utilisation</h3><ul><li>Choisissez un atelier dans la barre du haut.</li><li>Affectez les constituants avec les listes déroulantes, puis cliquez sur <b>Vérifier</b>.</li><li>Faites glisser les <b>curseurs</b> pour changer l’angle d’hélice, le frottement et les rendements.</li><li>Le bouton <b>Activité</b> affiche les consignes, un défi et un QCM avec correction.</li><li>Le bouton <b>Cours</b> rappelle les notions et le bouton <b>Quiz</b> regroupe toutes les questions.</li></ul>' +
     '<h3>Vos données</h3><p>Les réponses au QCM sont mémorisées dans ce navigateur uniquement.</p>' }));
 });
