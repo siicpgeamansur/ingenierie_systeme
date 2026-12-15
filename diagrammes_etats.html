@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atelier Diagrammes d’états et chronogrammes — SII · CPGE 1re année</title>
+<meta name="description" content="Quatre systèmes séquentiels animés (feu tricolore, porte de garage, ascenseur, éclairage) pour comprendre les diagrammes d’états : modifiez les paramètres et lisez le chronogramme en direct.">
+<script>(function(){try{var t=localStorage.getItem('sii-theme');if(t==='dark'||(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Mise en page : barre d'outils en haut, onglets d'ateliers, zone de travail blanche, panneau Activité à droite (feuille basse sur téléphone), vue Cours avec sommaire. */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  --font-ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Arial,sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#ffffff;--bar:#eeeeee;--panel:#ffffff;--panel2:#f1f3f6;--field:#ffffff;--line:#b9bfc7;
+  --fg:#111111;--muted:#5a6068;--accent:#2e6da4;--accent-fg:#ffffff;--accent-soft:#dcebf8;--accent-ink:#1b4a76;--run:#2e8b3a;
+  --node-stroke:#33475b;
+  --ok:#1e7a2e;--warn:#9a5b00;--bad:#c0281f;--violet:#7b4fc2;
+  color-scheme:light;
+}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-ui)}
+button,input,select,textarea{font:inherit;color:inherit}
+.inner{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{height:100%;display:flex;flex-direction:column;min-height:0}
+.band{background:var(--bar);border-bottom:1px solid var(--line);flex:none}
+.row{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding-block:7px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:.01em}
+.brand small{font-weight:400;color:var(--muted);font-size:13px}
+.files{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{font-weight:500;font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);border-radius:7px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+:is(button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;background:var(--panel);max-width:100%;overflow-x:auto}
+.seg button{border:0;background:transparent;padding:7px 14px;font-weight:500;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.work{flex:1;min-height:0;display:flex;gap:10px;padding-block:10px}
+#stage{flex:1;min-width:0;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+#hint{flex:none;padding:6px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line);background:var(--bar)}
+#scroller{flex:1;min-height:0;overflow:auto}
+.phead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);flex:none}
+.phead b{font-size:15px}
+.phead .sub{color:var(--muted);font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{display:flex;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.tabs button{border:0;border-bottom:2px solid transparent;background:transparent;padding:6px 10px;font-weight:500;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.pbody{overflow:auto;padding:12px;flex:1;min-height:0}
+.fld{display:flex;flex-direction:column;gap:3px;margin-bottom:9px;font-size:12.5px;color:var(--muted)}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:5px 8px;color:var(--fg)}
+input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:12.5px}
+.small{font-size:12px;color:var(--muted);margin:0 0 9px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
+#dlg{position:fixed;inset:0;background:rgba(10,16,22,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.dlgbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(640px,100%);max-height:88%;display:flex;flex-direction:column}
+.dlgbox header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dlgbox header b{font-size:16px}
+.dlgbox .dbody{padding:14px 16px;overflow:auto}
+.dlgbox h3{margin:14px 0 4px;font-size:14px}.dlgbox p,.dlgbox li{margin:4px 0;font-size:13.5px}
+#act{flex:none;width:clamp(280px,24vw,340px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--panel);min-height:0;max-height:100%}
+#act .pbody{font-size:13.5px}
+.goal{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.steps{margin:0 0 10px;padding-left:20px}.steps li{margin-bottom:9px}
+.defi{border:1px dashed var(--accent);border-radius:8px;padding:8px 10px;margin:0 0 12px}.defi p{margin:6px 0}
+.defi summary{cursor:pointer;font-weight:500;color:var(--accent-ink)}
+fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt input{margin-top:3px;width:auto;flex:none}
+.opt.good{background:rgba(30,122,46,.15)}.opt.bad{background:rgba(192,40,31,.15)}
+.why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+.score{font-weight:600;font-size:15px;margin:4px 0 8px}
+/* cours */
+#course{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+.ctop,.cwrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:8px;border-bottom:1px solid var(--line);background:var(--bar)}
+.cwrap{flex:1;min-height:0;display:flex;gap:28px;padding-block:14px}
+.ctoc{flex:none;width:250px;overflow:auto;display:flex;flex-direction:column;gap:1px}
+.ctoc button{display:block;width:100%;text-align:left;padding:6px 10px;border:0;border-left:3px solid transparent;background:transparent;cursor:pointer;font-size:13.5px}
+.ctoc button:hover{background:var(--panel2)}
+.ctoc button.on{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.ctoc-sel{display:none;margin:8px max(16px,env(safe-area-inset-left,0px)) 0;width:auto}
+.cbody{flex:1;min-width:0;overflow:auto;max-width:860px;padding-right:6px}
+.ckick{color:var(--muted);font-size:12.5px;margin:0}
+.cbody h2{font-size:26px;margin:2px 0 12px;text-wrap:balance}
+.cbody h3{font-size:16.5px;margin:22px 0 6px}
+.cbody p,.cbody li{font-size:14.5px;line-height:1.6}
+.cbody ul,.cbody ol{padding-left:22px}.cbody li{margin-bottom:4px}
+.cbody table{display:block;overflow-x:auto;max-width:100%}
+.ctable{border-collapse:collapse;font-size:13.5px;margin:8px 0 12px}
+.ctable th,.ctable td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+.ctable th{background:var(--panel2);font-weight:600}
+.retain{background:var(--accent-soft);color:var(--accent-ink);border-radius:8px;padding:9px 12px;margin:16px 0 6px;font-size:14px}
+.formula{background:var(--panel2);border-left:3px solid var(--accent);padding:8px 12px;margin:8px 0;font-size:15px;overflow-x:auto}
+pre.code{font:12.5px/1.55 var(--font-mono);margin:8px 0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.gloss{display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;font-size:14px}.gloss dt{font-weight:600}.gloss dd{margin:0}
+.cpn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:24px 0 32px}
+/* ateliers */
+#ws{padding:16px max(16px,env(safe-area-inset-left,0px)) 30px;max-width:980px}
+#ws h2{font-size:24px;margin:0 0 8px;text-wrap:balance}
+#ws h3{font-size:16.5px;margin:24px 0 6px}
+#ws p,#ws li{font-size:14.5px;line-height:1.55}
+#ws .small{font-size:12.5px}
+.opts{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 10px}.opts .fld{margin:0}
+.opts input[type=range]{width:200px;max-width:100%}
+.opts input[type=text]{font-family:var(--font-mono);min-width:240px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:4px 11px;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}.chip.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.gstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat span{font-size:12px;color:var(--muted)}.stat b{font-size:14px;font-family:var(--font-mono);overflow-wrap:anywhere}
+.verdict{border-radius:8px;padding:9px 12px;margin:10px 0;font-size:14px;background:var(--panel2);border:1px solid var(--line)}
+.verdict.yes{background:rgba(30,122,46,.15);border-color:var(--ok)}.verdict.no{background:rgba(192,40,31,.13);border-color:var(--bad)}.verdict.warn{background:rgba(154,91,0,.13);border-color:var(--warn)}
+.dwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.dt{border-collapse:collapse;width:100%;font-size:13.5px}
+.dt th,.dt td{padding:5px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.dt thead th{background:var(--panel2);font-weight:600}
+.dt td.m{font-family:var(--font-mono);font-size:12.5px}
+.dt tr:last-child td{border-bottom:0}
+/* barres de tri */
+.stagebox{border:1px solid var(--line);border-radius:10px;padding:10px 10px 6px;background:#fff;margin:8px 0}
+.rowname{font-size:12px;color:var(--muted);margin:4px 2px 0}
+.bars{display:flex;align-items:flex-end;gap:4px;height:176px;padding-top:4px}
+.bars.short{height:120px}
+.bcol{flex:1 1 0;max-width:54px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bcol .v{font:600 12px var(--font-mono);margin-bottom:2px}
+.bcol .b{width:100%;border-radius:5px 5px 0 0;background:#9fb4ca;border:1px solid #6f8aa6;min-height:3px}
+.bcol .i{font:11px var(--font-mono);color:var(--muted);margin-top:3px}
+.bcol.sorted .b{background:rgba(30,122,46,.75);border-color:var(--ok)}
+.bcol.scan .b{background:var(--accent);border-color:var(--accent-ink)}
+.bcol.key .b{background:#e8a33a;border-color:var(--warn)}
+.bcol.swap .b{background:#e8a33a;border-color:var(--warn)}
+.bcol.min .b{background:var(--violet);border-color:#52308f}
+.bcol.pivot .b{background:var(--bad);border-color:#8e1d15}
+.bcol.left .b{background:#b9d3ee;border-color:var(--accent)}
+.bcol.right .b{background:#f3d6a6;border-color:var(--warn)}
+.bcol.dim{opacity:.32}
+.bcol.empty .b{background:transparent;border:1px dashed var(--line)}
+.leg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 0 6px}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid #6f8aa6;background:#9fb4ca}
+.leg i.s{background:rgba(30,122,46,.75);border-color:var(--ok)}.leg i.c{background:var(--accent);border-color:var(--accent-ink)}.leg i.k{background:#e8a33a;border-color:var(--warn)}.leg i.m{background:var(--violet);border-color:#52308f}.leg i.p{background:var(--bad);border-color:#8e1d15}
+/* cellules (comptage) */
+.cells{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 4px}
+.cell{width:40px;text-align:center}
+.cell .v{border:1px solid var(--line);border-radius:6px;padding:6px 0;font:600 14px var(--font-mono);background:#fff;min-height:33px}
+.cell .i{font:11px var(--font-mono);color:var(--muted);margin-top:2px}
+.cell.scan .v{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cell.key .v{background:#e8a33a;border-color:var(--warn)}
+.cell.sorted .v{background:rgba(30,122,46,.2);border-color:var(--ok)}
+.cell.zero .v{color:#9aa3ad}
+/* comparaison */
+.cmpr{display:grid;grid-template-columns:120px 1fr 80px;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.cmpr i{display:block;height:12px;background:var(--accent);border-radius:3px;min-width:2px}
+.cmpr em{font-style:normal;font-family:var(--font-mono);text-align:right}
+.seqr{display:flex;gap:4px;flex-wrap:wrap}
+.card{border:1px solid var(--line);border-radius:6px;padding:2px 7px;font:600 12.5px var(--font-mono);background:#fff}
+.card.t1{border-color:#2e6da4;color:#1b4a76}.card.t2{border-color:#9a5b00;color:#7a4700}.card.t3{border-color:#7b4fc2;color:#52308f}.card.t4{border-color:#1e7a2e;color:#1e7a2e}.card.t5{border-color:#c0281f;color:#8e1d15}.card.t6{border-color:#33475b;color:#33475b}
+@media (max-width:820px){
+  .ctoc{display:none}.ctoc-sel{display:block}.cwrap{padding-top:8px}.cbody{padding-right:0}.gloss{grid-template-columns:1fr}.gloss dd{margin-bottom:6px}
+  #act{position:fixed;left:0;right:0;bottom:0;width:auto;height:70%;max-height:none;border-radius:14px 14px 0 0;z-index:35;box-shadow:0 -8px 30px rgba(0,0,0,.28);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .work{flex-direction:column;gap:8px}
+  .cell{width:30px}.cell .v{font-size:12px}
+  .cmpr{grid-template-columns:90px 1fr 70px}
+  .bcol .v{font-size:11px}
+}
+@media (prefers-reduced-motion:no-preference){.btn{transition:border-color .12s,background .12s}.bcol .b{transition:height .15s}}
+/* ajouts : graphiques, fractions, mesures */
+.plotbox{border:1px solid var(--line);border-radius:10px;background:#fff;margin:8px 0;padding:4px 4px 2px;overflow:hidden}
+.plotbox canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.plotbox.grab canvas{cursor:grab}
+.plotbox .ptitle{font-size:12px;color:var(--muted);margin:2px 8px}
+.pleg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 2px 6px}
+.pleg i{display:inline-block;width:18px;height:0;border-top:3px solid #888;vertical-align:middle;margin-right:5px}
+.pleg i.d{border-top-style:dashed}.pleg i.o{width:9px;height:9px;border:0;border-radius:50%;background:#888}
+.tgl{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0 12px 6px 0}
+.tgl input{width:auto;margin:0}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;font-size:.92em;line-height:1.25}
+.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.fr>span:last-child{padding:0 3px}
+.math i,.formula i,.kv i,.mi{font-family:'Times New Roman','STIX Two Text',serif;font-style:italic;font-size:1.06em}
+.formula{line-height:1.9}
+.kv{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0}
+.kv td,.kv th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:middle}
+.kv th{background:var(--panel2);font-weight:600}
+.kv td.m,.kv td.n{font-family:var(--font-mono);font-size:12.5px;white-space:nowrap}
+.kv tr.hl td{background:var(--accent-soft)}
+.kv .good{color:var(--ok);font-weight:600}.kv .bad{color:var(--bad);font-weight:600}
+.badge{display:inline-block;border-radius:12px;padding:2px 10px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--panel2)}
+.badge.ok{background:rgba(30,122,46,.15);border-color:var(--ok);color:var(--ok)}
+.badge.warn{background:rgba(154,91,0,.14);border-color:var(--warn);color:var(--warn)}
+.badge.no{background:rgba(192,40,31,.13);border-color:var(--bad);color:var(--bad)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 16px;align-items:start}
+.two>*{min-width:0}
+.numin{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0}
+.numin .fld{margin:0;width:110px}
+.blk{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 10px;margin:8px 0}
+.blk svg{display:block;max-width:100%;height:auto}
+.sect{border-top:1px solid var(--line);margin-top:22px;padding-top:4px}
+.ctrl{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:flex-end;margin:6px 0 4px}
+.ctrl .fld{margin:0;min-width:160px}
+.ctrl input[type=range]{width:190px;max-width:100%}
+.gauge{height:14px;border-radius:7px;background:linear-gradient(90deg,#2e8b3a 0,#2e8b3a 45%,#e8a33a 62%,#c0281f 80%);position:relative;margin:8px 4px 14px;border:1px solid var(--line)}
+.gauge b{position:absolute;top:-5px;width:4px;height:22px;background:var(--fg);border-radius:2px;transform:translateX(-2px)}
+.gauge u{position:absolute;top:18px;font:11px var(--font-mono);color:var(--muted);text-decoration:none;transform:translateX(-50%)}
+.nom{width:100%;max-width:520px}
+@media (max-width:820px){.ctrl input[type=range]{width:100%}.ctrl .fld{min-width:140px;flex:1 1 140px}}
+
+.vc{position:relative;display:inline-block;font-style:normal}
+.vc::before{content:'→';position:absolute;left:50%;top:-.8em;transform:translateX(-50%);font-size:.7em;font-style:normal}
+.dv{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 12px 10px;margin:10px 0}
+.dv .stp{padding:4px 10px;margin:7px 0;border-left:3px solid var(--accent);background:var(--panel2);border-radius:0 8px 8px 0;line-height:2;overflow-x:auto}
+.dv .stp.last{border-left-color:var(--ok);background:rgba(30,122,46,.10)}
+.dv .stp small{display:block;color:var(--muted);line-height:1.4}
+.dv .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.exq{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--panel)}
+.exq.ok{border-color:var(--ok)}
+.exq .ops{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.exq .ops button{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:5px 10px;font-size:13.5px;cursor:pointer;text-align:left;font-family:inherit;line-height:1.8}
+.exq .ops button:hover{border-color:var(--accent)}
+.exq .ops button.good{background:rgba(30,122,46,.15);border-color:var(--ok)}
+.exq .ops button.bad{background:rgba(192,40,31,.13);border-color:var(--bad)}
+.cand{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0;cursor:pointer;background:var(--panel);line-height:1.9;overflow-x:auto}
+.cand.sel{border-color:var(--accent);background:var(--accent-soft)}
+.cand .sw{width:14px;height:14px;border-radius:3px;flex:none;margin-top:7px}
+.cand .tag{margin-left:auto;flex:none}
+.mtab td:first-child{white-space:nowrap}
+</style>
+<style>
+/* --- charte commune SII : lien catalogue, vue Quiz, bouton de thème --- */
+.spacer{flex:1}
+a.btn{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+.btn.icon{padding:5px 8px;line-height:0}
+.btn.icon svg{width:16px;height:16px}
+#quiz{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--bg)}
+#quiz .ctop{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--bar)}
+.qwrap{flex:1;min-height:0;overflow:auto;padding:14px max(16px,env(safe-area-inset-left,0px)) 30px}
+.qbody{max-width:860px}
+.qbody h2{font-size:24px;margin:2px 0 6px}
+.qbody .ckick{color:var(--muted);font-size:12.5px;margin:0}
+.qtag{font:500 11.5px var(--font-mono,monospace);color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+#quiz fieldset.q{border:1px solid var(--line);border-radius:8px;padding:8px 10px 6px;margin:0 0 10px;min-width:0}
+#quiz fieldset.q legend{font-weight:600;padding:0 4px;max-width:100%}
+#quiz .opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+#quiz .opt input{margin-top:3px;width:auto;flex:none}
+#quiz .opt.good{background:rgba(30,122,46,.15)}#quiz .opt.bad{background:rgba(192,40,31,.15)}
+#quiz .why{font-size:12.5px;color:var(--muted);margin:6px 4px 2px}
+#quiz .score{font-weight:600;font-size:15px;margin:4px 0 8px}
+@media (max-width:820px){.files .btn{padding:5px 8px}}
+
+/* --- thème sombre (charte commune) --- */
+:root[data-theme="dark"]{
+  --bg:#14181d;--bar:#1d232a;--panel:#1a2026;--panel2:#232a32;--field:#11161b;--line:#3a434d;
+  --fg:#e8ebee;--muted:#9aa4ae;--accent:#5b9bd5;--accent-fg:#0d1620;--accent-soft:#1f3347;--accent-ink:#a9cdf0;--run:#5fbf6a;
+  --node-stroke:#a9b6c4;--ok:#5fbf6a;--warn:#e0a040;--bad:#ef6b61;--violet:#b08cf0;
+  color-scheme:dark}
+
+/* couleurs claires codées en dur : équivalents sombres */
+:root[data-theme="dark"] .stagebox{background-color:var(--panel)}
+:root[data-theme="dark"] .cell .v{background-color:var(--panel)}
+:root[data-theme="dark"] .card{background-color:var(--panel)}
+:root[data-theme="dark"] .plotbox{background-color:var(--panel)}
+:root[data-theme="dark"] :is(#ws,#course,.cbody,#act) svg :is([fill="#fff"],[fill="#ffffff"],[fill="white"]){fill:var(--panel)}
+:root[data-theme="dark"] :is(#ws,#course,.cbody,#act) svg :is([fill="#111"],[fill="#000"],[fill="#222"],[fill="#111111"],[fill="black"]){fill:var(--fg)}
+:root[data-theme="dark"] :is(#ws,#course,.cbody,#act) svg :is([stroke="#111"],[stroke="#000"],[stroke="#222"],[stroke="#111111"],[stroke="black"]){stroke:var(--fg)}</style>
+<style>.small{font-size:13px;color:var(--muted);margin:6px 0}.chips{margin:6px 0}</style>
+</head>
+<body>
+<div id="app">
+  <header class="band"><div class="inner row">
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1.5" y="3" width="10" height="7" rx="3" fill="none" stroke="var(--accent)" stroke-width="2"/><rect x="14.5" y="16" width="10" height="7" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><path d="M11.5 6.5h5a4 4 0 0 1 4 4v4.5M8 10v3a3 3 0 0 0 3 3h3" fill="none" stroke="var(--fg)" stroke-width="1.6"/></svg><span>Diagrammes d’états <small>SII - CPGE 1ère année</small></span></div>
+    <span class="spacer"></span>
+    <div class="files">
+      <a class="btn" href="https://siicpgeamansur.github.io/" title="Toutes les pages du site">← Catalogue</a>
+      <button class="btn" id="bAct" type="button" aria-pressed="false">Activité</button>
+      <button class="btn" id="bCourse" type="button" aria-pressed="false">Cours</button>
+      <button class="btn" id="bQuiz" type="button" aria-pressed="false">Quiz</button>
+      <button class="btn" id="bHelp" type="button">Aide</button>
+      <button class="btn icon" id="bThemeC" type="button" aria-pressed="false" aria-label="Thème sombre" title="Passer en thème sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    </div>
+  </div></header>
+  <div class="band" id="modes"><div class="inner row"><div class="seg" id="wsSeg" role="tablist" aria-label="Ateliers"></div></div></div>
+  <main class="inner work" id="work">
+    <section id="stage"><div id="hint"></div><div id="scroller"><div id="ws"></div></div></section>
+    <aside id="act" hidden aria-label="Activité"></aside>
+  </main>
+  <section id="course" hidden aria-label="Cours"></section>
+  <section id="quiz" hidden aria-label="Quiz"></section>
+</div>
+<div id="dlg" hidden></div>
+<div id="toast" hidden></div>
+
+<script>
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === false || v == null) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+}
+function isSmall() { try { return window.matchMedia('(max-width:820px)').matches; } catch (e) { return false; } }
+const KEYS = { act: 'atelier-diag-etats-v1' };
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } }
+const WORKSHOPS = [];
+const TIMERS = new Set();
+function stopAll() { TIMERS.forEach(f => f()); TIMERS.clear(); }
+
+const EXP = Math.exp, SQ = Math.sqrt, PI = Math.PI;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function nf(v, d) { d = d == null ? 2 : d; let s = (+v).toFixed(d); if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, ''); if (s === '-0') s = '0'; return s.replace('.', ','); }
+const rd = (v, d) => Number((+v).toFixed(d));
+function nfx(v, d) { return (+v).toFixed(d).replace('.', ','); }
+const fr = (a, b) => '<span class="fr"><span>' + a + '</span><span>' + b + '</span></span>';
+/* ---------- aides d'interface ---------- */
+function stats(list) { return h('div', { class: 'gstats' }, list.map(k => h('div', { class: 'stat' }, h('span', null, k[0]), h('b', null, k[1])))); }
+function chipsRow(items, cur, cb, label) { return h('div', { class: 'chips', role: 'group', 'aria-label': label || '' }, items.map(it => h('button', { type: 'button', class: 'chip' + (cur === it[0] ? ' on' : ''), 'aria-pressed': cur === it[0] ? 'true' : 'false', onclick: () => cb(it[0]) }, it[1]))); }
+function sld(o) {
+  const out = h('b'), inp = h('input', { type: 'range', id: o.id, min: o.min, max: o.max, step: o.step, 'aria-label': o.label }), f = o.fmt || (v => nf(v, o.d == null ? 2 : o.d));
+  inp.value = o.val; const upd = () => { out.textContent = f(+inp.value) + (o.unit ? ' ' + o.unit : ''); };
+  inp.addEventListener('input', () => { upd(); o.on(+inp.value); }); upd();
+  const el = h('label', { class: 'fld' }, h('span', null, h('span', { class: 'mi', html: o.label }), ' = ', out), inp);
+  el.set = v => { inp.value = v; upd(); }; el.inp = inp; return el;
+}
+function tgl(label, val, cb) { const i = h('input', { type: 'checkbox' }); i.checked = !!val; i.addEventListener('change', () => cb(i.checked)); return h('label', { class: 'tgl' }, i, label); }
+function verdict(text, kind) { return h('div', { class: 'verdict' + (kind ? ' ' + kind : ''), 'aria-live': 'polite', html: text }); }
+function kvTable(rows, head) { return h('div', { class: 'dwrap' }, h('table', { class: 'kv' }, head ? h('thead', null, h('tr', null, head.map(t => h('th', null, t)))) : null, h('tbody', null, rows.map(r => h('tr', { class: r.hl ? 'hl' : '' }, r.c.map((c, i) => h('td', { class: i > 0 ? 'm' : '', html: c }))))))); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.k); toast.k = setTimeout(() => { t.hidden = true; }, 2200); }
+function anim(cb, dur) { /* lecture d'une animation : cb(u) avec u de 0 à 1 */
+  let t0 = null, raf = 0, stopped = false; const stop = () => { stopped = true; cancelAnimationFrame(raf); TIMERS.delete(stop); };
+  const step = ts => { if (stopped) return; if (t0 == null) t0 = ts; const u = Math.min(1, (ts - t0) / dur); cb(u); if (u < 1) raf = requestAnimationFrame(step); else stop(); };
+  raf = requestAnimationFrame(step); TIMERS.add(stop); return stop;
+}
+
+/* ---------- moteur générique : diagramme d'états + système animé + chronogramme ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg', RW = 60, RH = 25;
+function sv(tag, a, ...k) { const e = document.createElementNS(SVGNS, tag); for (const n in a || {}) e.setAttribute(n, a[n]); k.flat().forEach(c => { if (c) e.append(c); }); return e; }
+const stx = (x, y, s, o) => { o = o || {}; const e = sv('text', { x, y, fill: o.c || 'var(--fg)', 'font-size': o.fs || 13, 'font-weight': o.b ? 700 : 500, 'text-anchor': o.a || 'middle' }); e.textContent = s; return e; };
+const clamp01 = v => Math.max(0, Math.min(1, v));
+function edgeGeom(a, b, off) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, mx = (a.x + b.x) / 2 - dy / L * off, my = (a.y + b.y) / 2 + dx / L * off;
+  const cl = (n, tx, ty) => { const ux = tx - n.x, uy = ty - n.y, t = 1 / Math.max(Math.abs(ux) / RW, Math.abs(uy) / RH); return [n.x + ux * t, n.y + uy * t]; };
+  const p0 = cl(a, mx, my), p1 = cl(b, mx, my), sg = off < 0 ? -1 : 1;
+  const vert = !off && Math.abs(dx) < 20; return { an: vert ? 'start' : 'middle', d: `M${p0[0]} ${p0[1]}Q${mx} ${my} ${p1[0]} ${p1[1]}`, lx: .25 * p0[0] + .5 * mx + .25 * p1[0] - (off ? dy / L * 9 * sg : 0) + (vert ? 8 : 0), ly: .25 * p0[1] + .5 * my + .25 * p1[1] + (off ? dx / L * 9 * sg : vert ? 4 : -8) };
+}
+function fsm(root, D) {
+  const P = {}; D.params.concat(D.flags).forEach(p => { P[p.k] = p.val; });
+  let X, s, tIn, T, evq, flash, hist, evl, sp = 1, paused = false, acc = 0, nS = 0, status = '', by = {};
+  D.states.forEach(q => { by[q.id] = q; });
+  const ctx = () => ({ P, X, t: tIn, T, s });
+  function reset() { X = D.init(); s = D.start; tIn = 0; T = 0; evq = {}; flash = {}; hist = []; evl = []; acc = 0; nS = 0; status = 'État initial : ' + by[s].n; }
+  function press(k) {
+    evq[k] = true; evl.push({ T, k }); const e = D.evs.find(x => x.k === k); if (D.press && D.press[k]) D.press[k](ctx());
+    if (e && e.mem) delete evq[k];
+  }
+  function step(dt) {
+    T += dt; tIn += dt; const c = ctx(); if (D.dos[s]) D.dos[s](c, dt); if (D.tick) D.tick(c, dt);
+    let k = -1; D.trans.forEach((x, i) => { if (k < 0 && x.a === s && (!x.on || x.on(P)) && (!x.ev || evq[x.ev]) && (!x.g || x.g(c))) k = i; });
+    if (k >= 0) { const x = D.trans[k]; if (x.act) x.act(c); status = by[s].n + ' → ' + by[x.b].n; s = x.b; tIn = 0; flash[k] = T; if (D.entry[s]) D.entry[s](ctx()); if (x.ev) delete evq[x.ev]; }
+    Object.keys(evq).forEach(e => { const d = D.evs.find(v => v.k === e); status = '« ' + (d ? d.label : e) + ' » ignoré : aucune transition ne l’accepte dans l’état « ' + by[s].n + ' ».'; });
+    evq = {}; if (++nS % 2 === 0) { hist.push({ T, s, v: D.sigs.map(g => g.f(ctx())) }); while (hist.length && hist[0].T < T - 40) hist.shift(); }
+  }
+  reset();
+  /* diagramme */
+  const dg = sv('svg', { viewBox: `0 0 600 ${D.h}`, width: '100%', role: 'img', 'aria-label': 'Diagramme d’états' }), st = sv('svg', { viewBox: '0 0 600 200', width: '100%', role: 'img', 'aria-label': 'Système animé' });
+  const mk = (id, col) => sv('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, orient: 'auto-start-reverse' }, sv('path', { d: 'M0 0L10 5L0 10z', fill: col }));
+  dg.append(sv('defs', {}, mk('ma' + D.id, 'var(--muted)'), mk('mb' + D.id, 'var(--accent)')));
+  const E = D.trans.map((x, i) => {
+    const same = D.trans.filter(y => y.a === x.a && y.b === x.b), rev = D.trans.some(y => y.a === x.b && y.b === x.a), g = edgeGeom(by[x.a], by[x.b], (rev ? 24 : 0) + same.indexOf(x) * 30 + (x.o || 0)); if (x.ld) { g.lx += x.ld[0]; g.ly += x.ld[1]; }
+    const p = sv('path', { d: g.d, fill: 'none', stroke: 'var(--muted)', 'stroke-width': 1.8, 'marker-end': `url(#ma${D.id})` }), l = sv('text', { x: g.lx, y: g.ly, 'font-size': 11, 'text-anchor': g.an, fill: 'var(--fg)', stroke: 'var(--panel)', 'stroke-width': 3.5, 'paint-order': 'stroke' });
+    dg.append(p, l); return { p, l, x, txt: '' };
+  });
+  const N = {}; D.states.forEach(q => {
+    const r = sv('rect', { x: q.x - RW, y: q.y - RH, width: 2 * RW, height: 2 * RH, rx: 10, fill: 'var(--panel)', stroke: 'var(--fg)', 'stroke-width': 1.6 });
+    dg.append(r, stx(q.x, q.y + (q.do ? -2 : 5), q.n, { b: 1 }), q.do ? stx(q.x, q.y + 14, q.do, { fs: 10, c: 'var(--muted)' }) : null); N[q.id] = r;
+  });
+  const q0 = by[D.start]; dg.append(sv('circle', { cx: q0.x - RW + 10, cy: q0.y - RH - 16, r: 5, fill: 'var(--fg)' }), sv('path', { d: `M${q0.x - RW + 10} ${q0.y - RH - 11}V${q0.y - RH}`, stroke: 'var(--fg)', 'stroke-width': 1.6, fill: 'none', 'marker-end': `url(#ma${D.id})` }));
+  const upStage = D.stage(st);
+  /* chronogramme */
+  const rows = D.states.map(q => ({ n: q.n, f: hh => hh.s === q.id ? 1 : 0, col: 'var(--accent)' })).concat(D.sigs.map((g, j) => ({ n: g.n, f: hh => hh.v[j], max: g.max, col: 'var(--warn)' })), D.evs.map(e => ({ n: e.label, ev: e.k })));
+  const RH2 = D.rh || 20, CH = rows.length * RH2 + 34, ch = sv('svg', { viewBox: `0 0 600 ${CH}`, width: '100%', role: 'img', 'aria-label': 'Chronogramme' }), cg = sv('g');
+  ch.append(cg);
+  function chrono() {
+    const W0 = 130, W1 = 592, win = 30, x = tt => W0 + (tt - (T - win)) / win * (W1 - W0); let o = '';
+    rows.forEach((r, i) => {
+      const y0 = 8 + i * RH2, yb = y0 + RH2 - 3; o += `<text x="124" y="${yb - 3}" text-anchor="end" font-size="11" fill="var(--fg)">${r.n}</text><line x1="${W0}" x2="${W1}" y1="${yb}" y2="${yb}" stroke="var(--line)"/>`;
+      if (r.ev) { evl.forEach(e => { if (e.k === r.ev && e.T > T - win) o += `<line x1="${x(e.T)}" x2="${x(e.T)}" y1="${y0 + 3}" y2="${yb}" stroke="var(--bad)" stroke-width="2.5"/>`; }); return; }
+      let d = '', last = 0; hist.forEach(hh => { if (hh.T < T - win - .3) return; const px = Math.max(W0, x(hh.T)), v = r.f(hh), py = r.max ? yb - (RH2 - 7) * v / r.max : (v ? y0 + 3 : yb); d += d ? (r.max ? `L${px} ${py}` : `H${px}V${py}`) : `M${px} ${py}`; last = py; });
+      if (d && !r.max) d += `H${W1}`; o += d ? `<path d="${d}" fill="none" stroke="${r.col}" stroke-width="2"/>` : '';
+    });
+    const ya = rows.length * RH2 + 8; for (let k = 0; k <= 3; k++) { const px = W0 + k * (W1 - W0) / 3; o += `<line x1="${px}" x2="${px}" y1="${ya - 4}" y2="${ya + 2}" stroke="var(--fg)"/><text x="${px}" y="${ya + 14}" text-anchor="middle" font-size="10" fill="var(--muted)">${k === 3 ? 't' : '−' + (30 - k * 10) + ' s'}</text>`; }
+    cg.innerHTML = o;
+  }
+  const stH = h('div', { class: 'small', 'aria-live': 'polite' }), tmH = h('b');
+  function frame() {
+    const c = ctx(); D.states.forEach(q => { const on = q.id === s; N[q.id].setAttribute('fill', on ? 'var(--accent-soft)' : 'var(--panel)'); N[q.id].setAttribute('stroke', on ? 'var(--accent)' : 'var(--fg)'); N[q.id].setAttribute('stroke-width', on ? 3.5 : 1.6); });
+    E.forEach((e, i) => {
+      const fl = T - (flash[i] === undefined ? -9 : flash[i]) < .8, off = e.x.on && !e.x.on(P), t = e.x.lab(P); if (t !== e.txt) { e.l.textContent = t; e.txt = t; }
+      e.p.setAttribute('stroke', fl ? 'var(--accent)' : 'var(--muted)'); e.p.setAttribute('stroke-width', fl ? 3.2 : 1.8); e.p.setAttribute('marker-end', `url(#${fl ? 'mb' : 'ma'}${D.id})`);
+      e.p.setAttribute('stroke-dasharray', off ? '5 4' : ''); e.p.setAttribute('opacity', off ? .3 : 1); e.l.setAttribute('opacity', off ? .35 : 1);
+    });
+    upStage(c); chrono(); stH.textContent = status; tmH.textContent = nf(T, 1) + ' s';
+  }
+  /* commandes */
+  const ctl = h('div', { class: 'opts' }), btns = h('div', { class: 'files' }), flg = h('div', { class: 'chips' });
+  D.params.forEach(p => ctl.append(sld({ id: 'p_' + p.k, min: p.min, max: p.max, step: p.step, val: p.val, label: p.label, unit: p.unit, d: p.d, on: v => { P[p.k] = v; } })));
+  D.flags.forEach(f => flg.append(tgl(f.label, f.val, v => { P[f.k] = v; if (f.in) { evl.push({ T, k: 'in_' + f.k }); } })));
+  D.evs.forEach(e => btns.append(h('button', { class: 'btn pri', type: 'button', onclick: () => press(e.k) }, e.label)));
+  const bp = h('button', { class: 'btn', type: 'button', onclick: () => { paused = !paused; bp.textContent = paused ? 'Reprendre' : 'Pause'; } }, 'Pause');
+  btns.append(bp, h('button', { class: 'btn', type: 'button', onclick: () => { reset(); frame(); } }, 'Réinitialiser'), h('span', { class: 'small' }, 'Temps : ', tmH));
+  ctl.append(sld({ id: 'p_spd', min: .5, max: 4, step: .5, val: 1, label: 'vitesse', unit: '×', d: 1, on: v => { sp = v; } }));
+  root.append(h('h2', null, D.title), h('p', { html: D.intro }), ctl, flg, btns, stH,
+    h('div', { class: 'plotbox' }, h('div', { class: 'ptitle' }, 'Le système'), st), h('div', { class: 'plotbox' }, h('div', { class: 'ptitle' }, 'Diagramme d’états (transition : événement [garde] / action)'), dg),
+    h('div', { class: 'plotbox' }, h('div', { class: 'ptitle' }, 'Chronogramme (30 dernières secondes)'), ch));
+  let id = 0, t0 = null; const stop = () => { cancelAnimationFrame(id); TIMERS.delete(stop); };
+  const tick = ts => { if (t0 != null && !paused) { acc += Math.min(.1, (ts - t0) / 1000) * sp; while (acc >= .05) { step(.05); acc -= .05; } } t0 = ts; frame(); id = requestAnimationFrame(tick); };
+  id = requestAnimationFrame(tick); TIMERS.add(stop); frame();
+}
+const DEFS = {};
+/* ---------- 1. feu tricolore ---------- */
+DEFS.l1 = { id: 'feu', title: 'Feu tricolore avec appel piéton', h: 235, start: 'V', rh: 21,
+  intro: 'Les durées sont des <b>gardes</b> sur le temps passé dans l’état. Appuyez sur <b>Appel piéton</b> : la demande est mémorisée. <b>Mode nuit</b> n’agit qu’à partir du Rouge.',
+  params: [{ k: 'tv', label: 'T vert', min: 2, max: 20, step: 1, val: 6, unit: 's', d: 0 }, { k: 'to', label: 'T orange', min: 1, max: 5, step: .5, val: 2, unit: 's', d: 1 }, { k: 'tr', label: 'T rouge', min: 2, max: 20, step: 1, val: 5, unit: 's', d: 0 }],
+  flags: [{ k: 'pedOn', label: 'Bouton piéton actif', val: true }],
+  evs: [{ k: 'ped', label: 'Appel piéton', mem: true }, { k: 'nuit', label: 'Mode nuit / jour' }],
+  states: [{ id: 'V', n: 'Vert', x: 100, y: 120 }, { id: 'O', n: 'Orange', x: 300, y: 45 }, { id: 'R', n: 'Rouge', x: 500, y: 120 }, { id: 'C', n: 'Clignotant', x: 300, y: 200, do: 'do / orange clignotant' }],
+  init: () => ({ car: -60, ped: false }), dos: {}, entry: { O: c => { c.X.ped = false; } }, press: { ped: c => { if (c.P.pedOn) c.X.ped = true; } },
+  trans: [
+    { a: 'V', b: 'O', lab: P => `[t ≥ ${P.tv} s]`, g: c => c.t >= c.P.tv },
+    { a: 'V', b: 'O', lab: P => '[appel ∧ t ≥ 2 s]', on: P => P.pedOn, g: c => c.X.ped && c.t >= 2 },
+    { a: 'O', b: 'R', lab: P => `[t ≥ ${nf(P.to, 1)} s]`, g: c => c.t >= c.P.to },
+    { a: 'R', b: 'V', lab: P => `[t ≥ ${P.tr} s]`, g: c => c.t >= c.P.tr },
+    { a: 'R', b: 'C', lab: P => 'nuit', ev: 'nuit' }, { a: 'C', b: 'R', lab: P => 'nuit', ev: 'nuit' }],
+  sigs: [{ n: 'appel mémorisé', f: c => c.X.ped ? 1 : 0 }],
+  tick: (c, dt) => { const X = c.X; let v = c.s === 'C' ? 40 : 70; if ((c.s === 'O' || c.s === 'R') && X.car < 380 && X.car > 200) v = Math.max(0, (380 - X.car) * 1.2); X.car += v * dt; if (X.car > 660) X.car = -60; },
+  stage: s => {
+    const L = [[45, '#d9362b'], [75, '#f5a623'], [105, '#2fa84f']].map(q => sv('circle', { cx: 500, cy: q[0], r: 13, fill: q[1] })), car = sv('g', {}, sv('rect', { x: 0, y: -24, width: 60, height: 22, rx: 5, fill: 'var(--accent)' }), sv('circle', { cx: 13, cy: 0, r: 6, fill: 'var(--fg)' }), sv('circle', { cx: 47, cy: 0, r: 6, fill: 'var(--fg)' })), pt = stx(30, 40, '', { a: 'start', b: 1 });
+    s.append(sv('line', { x1: 0, y1: 172, x2: 600, y2: 172, stroke: 'var(--fg)', 'stroke-width': 2 }), sv('line', { x1: 440, y1: 150, x2: 440, y2: 172, stroke: 'var(--bad)', 'stroke-width': 3, 'stroke-dasharray': '4 3' }), sv('line', { x1: 500, y1: 128, x2: 500, y2: 172, stroke: 'var(--fg)', 'stroke-width': 4 }), sv('rect', { x: 476, y: 22, width: 48, height: 106, rx: 8, fill: 'var(--panel2)', stroke: 'var(--fg)' }), ...L, car, pt);
+    return c => { const on = [c.s === 'R', c.s === 'O' || (c.s === 'C' && c.T % 1 < .5), c.s === 'V']; L.forEach((e, i) => e.setAttribute('fill-opacity', on[i] ? 1 : .14)); car.setAttribute('transform', `translate(${c.X.car} 170)`); pt.textContent = c.X.ped ? 'Piéton en attente' : ''; };
+  } };
+/* ---------- 2. porte de garage ---------- */
+DEFS.l2 = { id: 'porte', title: 'Porte de garage motorisée', h: 285, start: 'F', rh: 19,
+  intro: 'Un seul bouton de télécommande, mais des actions différentes selon l’<b>état</b>. Cochez ou décochez la sécurité, la fermeture automatique et l’obstacle, puis regardez le diagramme se modifier (transitions grisées = désactivées).',
+  params: [{ k: 'tc', label: 'Durée de course', min: 2, max: 15, step: 1, val: 6, unit: 's', d: 0 }, { k: 'ta', label: 'Délai de fermeture auto', min: 2, max: 20, step: 1, val: 8, unit: 's', d: 0 }],
+  flags: [{ k: 'auto', label: 'Fermeture automatique', val: false }, { k: 'safe', label: 'Détection d’obstacle', val: true }, { k: 'obst', label: 'Obstacle sous la porte', val: false, in: true }],
+  evs: [{ k: 'tele', label: 'Télécommande' }],
+  states: [{ id: 'F', n: 'Fermée', x: 70, y: 150 }, { id: 'OU', n: 'Ouverture', x: 300, y: 40, do: 'do / moteur ↑' }, { id: 'OV', n: 'Ouverte', x: 530, y: 150 }, { id: 'FE', n: 'Fermeture', x: 300, y: 155, do: 'do / moteur ↓' }, { id: 'A', n: 'Arrêtée', x: 500, y: 250 }],
+  init: () => ({ pos: 0, hit: false }),
+  dos: { OU: (c, dt) => { c.X.pos = Math.min(100, c.X.pos + 100 / c.P.tc * dt); }, FE: (c, dt) => { c.X.pos = Math.max(0, c.X.pos - 100 / c.P.tc * dt); if (c.P.obst && !c.P.safe && c.X.pos < 36) c.X.hit = true; } },
+  entry: { OU: c => { c.X.hit = false; } },
+  trans: [
+    { a: 'F', b: 'OU', lab: P => 'tele', ev: 'tele' },
+    { a: 'OU', b: 'OV', lab: P => '[pos ≥ 100]', g: c => c.X.pos >= 100 },
+    { a: 'OU', b: 'A', lab: P => 'tele', ev: 'tele' },
+    { a: 'OV', b: 'FE', lab: P => 'tele', ev: 'tele' },
+    { a: 'OV', b: 'FE', lab: P => `[t ≥ ${P.ta} s]`, on: P => P.auto, g: c => c.t >= c.P.ta },
+    { a: 'FE', b: 'F', lab: P => '[pos ≤ 0]', g: c => c.X.pos <= 0 },
+    { a: 'FE', b: 'OU', lab: P => '[obstacle ∧ pos < 36 %]', on: P => P.safe, g: c => c.P.obst && c.X.pos < 36 },
+    { a: 'FE', b: 'A', lab: P => 'tele', ev: 'tele' },
+    { a: 'A', b: 'FE', lab: P => 'tele', ev: 'tele' }],
+  sigs: [{ n: 'position porte', max: 100, f: c => c.X.pos }, { n: 'FC haut', f: c => c.X.pos >= 100 ? 1 : 0 }, { n: 'FC bas', f: c => c.X.pos <= 0 ? 1 : 0 }, { n: 'obstacle', f: c => c.P.obst ? 1 : 0 }],
+  stage: s => {
+    const pn = [0, 1, 2, 3, 4].map(i => sv('rect', { x: 200, y: 50 + i * 22, width: 160, height: 22, fill: 'var(--accent-soft)', stroke: 'var(--accent)', 'stroke-width': 1.5 })), ob = sv('rect', { x: 255, y: 130, width: 55, height: 40, rx: 6, fill: 'var(--warn)' }), ht = stx(280, 40, '', { c: 'var(--bad)', b: 1, fs: 16 });
+    const fh = sv('circle', { cx: 440, cy: 70, r: 8 }), fb = sv('circle', { cx: 440, cy: 110, r: 8 });
+    s.append(sv('rect', { x: 170, y: 20, width: 220, height: 152, fill: 'var(--panel2)', stroke: 'var(--fg)', 'stroke-width': 2 }), sv('rect', { x: 200, y: 50, width: 160, height: 120, fill: 'var(--fg)', 'fill-opacity': .12 }), ob, ...pn, sv('line', { x1: 100, y1: 172, x2: 500, y2: 172, stroke: 'var(--fg)', 'stroke-width': 2 }), fh, fb, stx(458, 74, 'FC haut', { a: 'start', fs: 12 }), stx(458, 114, 'FC bas', { a: 'start', fs: 12 }), ht);
+    return c => { const h2 = (1 - c.X.pos / 100) * 110; pn.forEach((r, i) => r.setAttribute('height', Math.max(0, Math.min(22, h2 - i * 22)))); ob.setAttribute('opacity', c.P.obst ? 1 : 0); fh.setAttribute('fill', c.X.pos >= 100 ? 'var(--ok)' : 'var(--line)'); fb.setAttribute('fill', c.X.pos <= 0 ? 'var(--ok)' : 'var(--line)'); ht.textContent = c.X.hit ? 'Collision !' : ''; };
+  } };
+/* ---------- 3. ascenseur ---------- */
+DEFS.l3 = { id: 'asc', title: 'Ascenseur à trois niveaux', h: 290, start: 'R', rh: 17,
+  intro: 'Les appels sont <b>mémorisés</b>. L’ascenseur dessert l’étage demandé dans le sens du déplacement. Maintenez l’<b>arrêt d’urgence</b> pendant un déplacement.',
+  params: [{ k: 'tm', label: 'Durée par étage', min: 1, max: 6, step: .5, val: 2.5, unit: 's', d: 1 }, { k: 'tp', label: 'Portes ouvertes', min: 1, max: 8, step: .5, val: 3, unit: 's', d: 1 }],
+  flags: [{ k: 'au', label: 'Arrêt d’urgence (maintenu)', val: false, in: true }],
+  evs: [{ k: 'a0', label: 'Appel RDC', mem: true }, { k: 'a1', label: 'Appel étage 1', mem: true }, { k: 'a2', label: 'Appel étage 2', mem: true }],
+  states: [{ id: 'R', n: 'Repos', x: 300, y: 38 }, { id: 'M', n: 'Montée', x: 75, y: 150, do: 'do / moteur ↑' }, { id: 'D', n: 'Descente', x: 525, y: 150, do: 'do / moteur ↓' }, { id: 'P', n: 'Portes ouvertes', x: 300, y: 150, do: 'entry / effacer appel' }, { id: 'U', n: 'Urgence', x: 300, y: 252, do: 'do / frein serré' }],
+  init: () => ({ y: 0, door: 0, req: [false, false, false], arr: false }),
+  press: { a0: c => { c.X.req[0] = true; }, a1: c => { c.X.req[1] = true; }, a2: c => { c.X.req[2] = true; } },
+  entry: { P: c => { c.X.req[Math.round(c.X.y)] = false; c.X.arr = false; }, M: c => { c.X.arr = false; }, D: c => { c.X.arr = false; } },
+  dos: { M: (c, dt) => { const X = c.X; let ny = X.y + dt / c.P.tm; for (let f = 0; f < 3; f++) if (X.req[f] && X.y < f - 1e-9 && ny >= f) { ny = f; X.arr = true; break; } X.y = ny; }, D: (c, dt) => { const X = c.X; let ny = X.y - dt / c.P.tm; for (let f = 2; f >= 0; f--) if (X.req[f] && X.y > f + 1e-9 && ny <= f) { ny = f; X.arr = true; break; } X.y = ny; } },
+  tick: (c, dt) => { const X = c.X, tg = c.s === 'P' ? 1 : 0; X.door += Math.sign(tg - X.door) * Math.min(Math.abs(tg - X.door), dt * 1.5); },
+  trans: [
+    { a: 'R', b: 'P', lab: P => '[appel ici]', g: c => c.X.req[Math.round(c.X.y)] },
+    { a: 'R', b: 'M', lab: P => '[appel ↑ ∧ portes fermées]', g: c => c.X.door < .02 && c.X.req.some((r, f) => r && f > c.X.y + .01) },
+    { a: 'R', b: 'D', lab: P => '[appel ↓ ∧ portes fermées]', g: c => c.X.door < .02 && c.X.req.some((r, f) => r && f < c.X.y - .01) },
+    { a: 'M', b: 'P', lab: P => '[étage atteint]', g: c => c.X.arr }, { a: 'D', b: 'P', lab: P => '[étage atteint]', g: c => c.X.arr },
+    { a: 'P', b: 'R', lab: P => `[t ≥ ${nf(P.tp, 1)} s]`, g: c => c.t >= c.P.tp },
+    { a: 'M', b: 'U', lab: P => '[urgence]', g: c => c.P.au }, { a: 'D', b: 'U', lab: P => '[urgence]', g: c => c.P.au },
+    { a: 'U', b: 'R', o: 170, ld: [52, 74], lab: P => '[¬ urgence]', g: c => !c.P.au }],
+  sigs: [{ n: 'position cabine', max: 2, f: c => c.X.y }, { n: 'portes (ouv.)', max: 1, f: c => c.X.door }, { n: 'arrêt d’urgence', f: c => c.P.au ? 1 : 0 }],
+  stage: s => {
+    const yl = i => 170 - i * 62, cab = sv('g', {}), body = sv('rect', { x: 240, y: -50, width: 80, height: 50, fill: 'var(--panel)', stroke: 'var(--accent)', 'stroke-width': 3 }), dl = sv('rect', { x: 240, y: -48, width: 0, height: 48, fill: 'var(--accent-soft)', stroke: 'var(--accent)' }), dr = sv('rect', { x: 320, y: -48, width: 0, height: 48, fill: 'var(--accent-soft)', stroke: 'var(--accent)' });
+    cab.append(body, dl, dr); const lamp = [0, 1, 2].map(i => sv('circle', { cx: 470, cy: yl(i) - 20, r: 9, stroke: 'var(--fg)', 'stroke-width': 1.5 })), fl = stx(130, 40, '', { b: 1, fs: 16 });
+    [0, 1, 2].forEach(i => s.append(sv('line', { x1: 200, y1: yl(i), x2: 360, y2: yl(i), stroke: 'var(--fg)', 'stroke-width': 2 }), stx(190, yl(i) - 6, i ? '' + i : 'RDC', { a: 'end', fs: 12 }), stx(500, yl(i) - 16, 'appel', { a: 'start', fs: 11, c: 'var(--muted)' })));
+    s.append(sv('rect', { x: 236, y: 28, width: 88, height: 144, fill: 'none', stroke: 'var(--line)', 'stroke-dasharray': '5 4' }), cab, ...lamp, fl);
+    return c => { const X = c.X; cab.setAttribute('transform', `translate(0 ${yl(X.y)})`); const w = 40 * (1 - X.door); dl.setAttribute('width', w); dr.setAttribute('width', w); dr.setAttribute('x', 320 - w); lamp.forEach((e, i) => e.setAttribute('fill', X.req[i] ? 'var(--warn)' : 'var(--panel)')); fl.textContent = 'Étage : ' + Math.round(X.y) + (c.s === 'U' ? '  (frein !)' : ''); };
+  } };
+/* ---------- 4. éclairage ---------- */
+DEFS.l4 = { id: 'lum', title: 'Éclairage : télérupteur, minuterie et détecteur', h: 190, start: 'E', rh: 24,
+  intro: 'Avec un seul bouton, deux états suffisent. Activez la <b>minuterie</b> puis le <b>détecteur de présence</b> et observez comment les gardes se combinent.',
+  params: [{ k: 'tm', label: 'Durée de minuterie', min: 3, max: 30, step: 1, val: 10, unit: 's', d: 0 }],
+  flags: [{ k: 'min', label: 'Minuterie', val: false }, { k: 'pres', label: 'Détecteur de présence', val: false }, { k: 'person', label: 'Personne dans la pièce', val: false, in: true }],
+  evs: [{ k: 'btn', label: 'Appui sur le bouton' }],
+  states: [{ id: 'E', n: 'Éteinte', x: 110, y: 100, do: 'do / lampe OFF' }, { id: 'A', n: 'Allumée', x: 490, y: 100, do: 'do / lampe ON' }],
+  init: () => ({}), dos: {}, entry: {},
+  trans: [
+    { a: 'E', b: 'A', lab: P => 'appui', ev: 'btn' },
+    { a: 'E', b: 'A', lab: P => '[présence]', on: P => P.pres, g: c => c.P.person },
+    { a: 'A', b: 'E', lab: P => 'appui', ev: 'btn' },
+    { a: 'A', b: 'E', lab: P => `[t ≥ ${P.tm} s ∧ ¬présence]`, on: P => P.min, g: c => c.t >= c.P.tm && !(c.P.pres && c.P.person) }],
+  sigs: [{ n: 'présence', f: c => c.P.person ? 1 : 0 }],
+  stage: s => {
+    const bulb = sv('circle', { cx: 300, cy: 70, r: 24, stroke: 'var(--fg)', 'stroke-width': 2 }), halo = sv('circle', { cx: 300, cy: 70, r: 70, fill: '#ffd84a' }), room = sv('rect', { x: 120, y: 20, width: 360, height: 152, fill: 'var(--fg)' }), pr = sv('g', {}, sv('circle', { cx: 400, cy: 110, r: 12, fill: 'var(--accent)' }), sv('rect', { x: 386, y: 124, width: 28, height: 46, rx: 8, fill: 'var(--accent)' })), bar = sv('rect', { x: 150, y: 184, width: 0, height: 8, fill: 'var(--warn)' });
+    s.append(room, halo, sv('line', { x1: 300, y1: 20, x2: 300, y2: 46, stroke: 'var(--bg, #888)', 'stroke-width': 2 }), bulb, pr, bar, sv('rect', { x: 130, y: 90, width: 14, height: 26, rx: 3, fill: 'var(--panel)', stroke: 'var(--fg)' }));
+    return c => { const on = c.s === 'A'; room.setAttribute('fill-opacity', on ? .06 : .5); halo.setAttribute('fill-opacity', on ? .45 : 0); bulb.setAttribute('fill', on ? '#ffd84a' : 'var(--panel2)'); pr.setAttribute('opacity', c.P.person ? 1 : 0); bar.setAttribute('width', on && c.P.min ? 300 * clamp01(1 - c.t / c.P.tm) : 0); };
+  } };
+['l1', 'l2', 'l3', 'l4'].forEach((k, i) => WORKSHOPS.push({ id: k, title: ['Feu tricolore', 'Porte de garage', 'Ascenseur', 'Éclairage'][i], hint: ['Réglez les durées et appuyez sur Appel piéton : suivez la mémorisation de la demande sur le chronogramme.', 'Activez la fermeture automatique, puis posez un obstacle : les transitions grisées sont désactivées par vos choix.', 'Faites plusieurs appels : les demandes sont mémorisées et servies dans le sens du déplacement.', 'Combinez minuterie et détecteur de présence et observez les gardes.'][i], mount: r => fsm(r, DEFS[k]), leave: stopAll, reset: () => {} }));
+/* ---------- activités ---------- */
+const ACT = {
+  l1: { title: 'Feu tricolore', level: 'Niveau 1 · Découvrir', time: '15 min', course: 'etats', goal: 'Lire un diagramme d’états et le relier à son chronogramme.',
+    steps: ['Observez un cycle complet : notez l’état actif et la transition franchie à chaque instant.', 'Passez la durée du rouge à 12 s : que devient le créneau du Rouge sur le chronogramme ?', 'Appuyez sur Appel piéton pendant le Rouge, puis pendant le Vert. Comparez.', 'Décochez « Bouton piéton actif » : quelle transition devient grisée ?'],
+    defi: { q: 'Avec T vert = 6 s, T orange = 2 s et T rouge = 5 s, quelle est la période du cycle sans appel piéton ?', a: '6 + 2 + 5 = <b>13 s</b> : chaque état dure le temps fixé par la garde de sa transition de sortie.' },
+    qcm: [
+      { q: 'Dans l’état Orange, quelle condition fait passer au Rouge ?', o: ['Le temps passé dans l’état atteint la durée orange', 'Un appui sur le bouton piéton', 'La voiture franchit la ligne', 'Aucune, c’est aléatoire'], a: 0, w: 'La transition porte la garde [t ≥ T orange].' },
+      { q: 'Un appel piéton est fait pendant l’état Rouge. Que se passe-t-il ?', o: ['Il est mémorisé et raccourcit ensuite le Vert', 'Il passe immédiatement au Vert', 'Il est perdu', 'Il bloque le feu au Rouge'], a: 0, w: 'La demande est mémorisée et agit dès que la garde [t ≥ 2 s] est vraie dans l’état Vert.' },
+      { q: 'On augmente la durée du Rouge. Sur le chronogramme :', o: ['Le créneau de l’état Rouge s’allonge', 'Le créneau du Vert s’allonge', 'Rien ne change', 'L’ordre des états change'], a: 0, w: 'La durée dans un état est fixée par la garde de sa transition de sortie.' }] },
+  l2: { title: 'Porte de garage', level: 'Niveau 2 · Expérimenter', time: '25 min', course: 'lire', goal: 'Voir qu’un même événement produit des effets différents selon l’état.',
+    steps: ['Appuyez sur la télécommande dans chaque état et notez la transition franchie.', 'Activez la fermeture automatique et réglez le délai : sur quelle transition agit-il ?', 'Posez un obstacle avec la détection active, puis désactivée : comparez le diagramme et la scène.', 'Appuyez sur la télécommande pendant l’Ouverture, puis pendant la Fermeture.'],
+    defi: { q: 'Pourquoi l’état Arrêtée est-il nécessaire alors que le moteur est simplement à l’arrêt en Fermée et en Ouverte ?', a: 'Les états Fermée et Ouverte sont définis par la <b>position</b> (fin de course). Arrêtée est un arrêt <b>intermédiaire</b> : la porte n’est ni en haut ni en bas, la suite doit être mémorisée par l’état.' },
+    qcm: [
+      { q: 'Dans l’état Ouverture, un appui sur la télécommande fait passer à :', o: ['Arrêtée', 'Ouverte', 'Fermeture', 'Fermée'], a: 0, w: 'La transition Ouverture → Arrêtée est déclenchée par l’événement télécommande.' },
+      { q: 'Sans détection d’obstacle, que se passe-t-il si un obstacle est sous la porte en fermeture ?', o: ['La porte continue et il y a collision', 'La porte s’arrête', 'La porte rouvre', 'La télécommande se bloque'], a: 0, w: 'Aucune transition n’est active : le système poursuit l’activité de l’état Fermeture.' },
+      { q: 'Quelle condition fait passer de Ouverture à Ouverte ?', o: ['Le fin de course haut est atteint', 'Un appui télécommande', 'Un délai de 8 s', 'La présence d’un obstacle'], a: 0, w: 'C’est une transition sans événement, franchie dès que la garde [pos ≥ 100] est vraie.' }] },
+  l3: { title: 'Ascenseur', level: 'Niveau 2 · Expérimenter', time: '25 min', course: 'chrono', goal: 'Interpréter un chronogramme combinant états, position et événements.',
+    steps: ['Faites un appel à l’étage 2 puis un appel au RDC : décrivez l’enchaînement des états.', 'Appelez les étages 1 et 2 depuis le RDC : l’ascenseur s’arrête-t-il à 1 ?', 'Maintenez l’arrêt d’urgence en Montée, relâchez-le, puis regardez la suite.', 'Réduisez la durée par étage : que devient la pente de la courbe de position ?'],
+    defi: { q: 'Pourquoi la transition Repos → Montée contient-elle la garde « portes fermées » ?', a: 'C’est une condition de <b>sécurité</b> : l’activité moteur ne doit jamais démarrer portes ouvertes. Les portes se ferment en Repos, et la transition n’est franchie qu’ensuite.' },
+    qcm: [
+      { q: 'En Montée, l’ascenseur atteint un étage appelé. L’état suivant est :', o: ['Portes ouvertes', 'Repos', 'Descente', 'Urgence'], a: 0, w: 'La garde [étage demandé atteint] fait passer à Portes ouvertes.' },
+      { q: 'On maintient l’arrêt d’urgence pendant la montée :', o: ['Passage dans l’état Urgence', 'L’appel est annulé', 'Passage en Descente', 'Rien ne change'], a: 0, w: 'La garde [arrêt d’urgence] est vraie dans Montée : la transition vers Urgence est franchie.' },
+      { q: 'Sur le chronogramme, une rampe de la position correspond à :', o: ['Un état Montée ou Descente', 'L’état Repos', 'L’état Portes ouvertes', 'Un appel mémorisé'], a: 0, w: 'La position ne varie que lorsque l’activité moteur est en cours.' }] },
+  l4: { title: 'Éclairage', level: 'Niveau 1 · Découvrir', time: '15 min', course: 'etats', goal: 'Combiner plusieurs gardes sur des transitions parallèles.',
+    steps: ['Appuyez plusieurs fois sur le bouton : quels états et quelles transitions voyez-vous ?', 'Activez la minuterie à 10 s : que devient le chronogramme après un appui ?', 'Activez le détecteur et laissez une personne dans la pièce : la minuterie éteint-elle ?', 'Retirez la personne : quand la lampe s’éteint-elle ?'],
+    defi: { q: 'Écrivez la garde de la transition Allumée → Éteinte avec minuterie et détecteur de présence.', a: '<b>[t ≥ T minuterie ∧ ¬ présence]</b> : l’extinction n’a lieu que si le délai est écoulé et si personne n’est détecté.' },
+    qcm: [
+      { q: 'Avec la minuterie seule, que se passe-t-il après l’allumage ?', o: ['Extinction automatique après la durée réglée', 'La lampe reste allumée', 'Extinction à l’appui uniquement', 'Clignotement'], a: 0, w: 'La garde [t ≥ T minuterie] est vraie à la fin du délai.' },
+      { q: 'Détecteur actif et personne présente : la minuterie…', o: ['ne peut pas éteindre la lampe', 'éteint quand même', 'rallume la lampe', 'accélère'], a: 0, w: 'La garde contient ¬ présence, donc elle reste fausse.' },
+      { q: 'Un événement est consommé lorsque :', o: ['Une transition qu’il déclenche est franchie', 'Il est affiché', 'Il apparaît dans le chronogramme', 'Il dure plus d’une seconde'], a: 0, w: 'Un événement sans transition applicable dans l’état courant est ignoré.' }] }
+};
+const COURSE = [];
+COURSE.push({ id: 'etats', t: 'États, transitions, gardes', h: `
+<p>Un <b>diagramme d’états</b> décrit le comportement d’un système séquentiel : à chaque instant, le système est dans <b>un seul état</b>.</p>
+<ul><li><b>État</b> : situation stable, avec éventuellement une <i>activité</i> (do / moteur ↑) ou une action d’entrée (entry / …).</li><li><b>Événement</b> : fait instantané (appui, signal capteur) qui peut déclencher une transition.</li><li><b>Condition de garde</b> entre crochets : doit être vraie pour franchir la transition (temps passé, position, capteur).</li><li><b>Action</b> : effet instantané lors du franchissement.</li></ul>
+<div class="formula">événement [garde] / action</div>
+<div class="retain"><b>À retenir.</b> Une transition sans événement est franchie dès que sa garde est vraie. Un événement sans transition applicable dans l’état courant est ignoré.</div>` });
+COURSE.push({ id: 'chrono', t: 'Le chronogramme', h: `
+<p>Le <b>chronogramme</b> représente l’évolution temporelle des états, des événements et des variables du système, avec le temps en abscisse.</p>
+<ul><li>Une ligne par état, à 1 quand il est actif (un seul à la fois).</li><li>Les événements sont des impulsions : ils ne durent qu’un instant.</li><li>Les grandeurs continues (position) sont tracées en analogique.</li></ul>
+<div class="retain"><b>À retenir.</b> Les durées passées dans chaque état se lisent directement sur les créneaux : elles sont fixées par les gardes des transitions de sortie.</div>` });
+COURSE.push({ id: 'lire', t: 'Lire et corriger un diagramme', h: `
+<p>Pour lire un diagramme, partez de l’état initial et, pour chaque état, listez les transitions de sortie.</p>
+<ul><li>Le même événement peut avoir des effets différents selon l’état courant.</li><li>Deux transitions de sortie d’un même état ne doivent pas être vraies en même temps (<i>déterminisme</i>).</li><li>Les gardes de sécurité (portes fermées, obstacle) se placent sur les transitions concernées.</li></ul>
+<div class="retain"><b>À retenir.</b> Pour modifier un comportement, on modifie une garde, on ajoute une transition ou on ajoute un état.</div>` });
+
+/* ---------- interface ---------- */
+const UI = { cur: 'l1' };
+const AS = { key: 'l1', tab: 'steps', open: false, st: lsGet(KEYS.act, {}), arm: null };
+const CS = { open: false, id: 'principe' };
+function actSave() { lsSet(KEYS.act, AS.st); }
+function actState() { return AS.st[AS.key] || (AS.st[AS.key] = { a: {}, checked: false, shown: false }); }
+function actScore(a) { const s = actState(); return a.qcm.filter((q, i) => s.a[i] === q.a).length; }
+function wsById(id) { return WORKSHOPS.find(w => w.id === id) || WORKSHOPS[0]; }
+function renderSeg() {
+  const seg = $('#wsSeg'); seg.innerHTML = '';
+  WORKSHOPS.forEach((w, i) => seg.append(h('button', { type: 'button', role: 'tab', 'aria-pressed': w.id === UI.cur ? 'true' : 'false', 'aria-selected': w.id === UI.cur ? 'true' : 'false', onclick: () => gotoWs(w.id) }, (i + 1) + '. ' + w.title)));
+}
+function mountWs() {
+  const w = wsById(UI.cur), root = $('#ws');
+  $('#hint').textContent = w.hint; root.innerHTML = '';
+  stopAll(); w.mount(root);
+  const sc = $('#scroller'); if (sc) sc.scrollTop = 0;
+}
+function gotoWs(id) {
+  const old = wsById(UI.cur); if (old.leave) old.leave();
+  if (CS.open) { CS.open = false; renderCourse(); }
+  UI.cur = id; AS.key = id; AS.tab = 'steps';
+  renderSeg(); mountWs(); renderAct();
+}
+function renderAct() {
+  const box = $('#act'), btn = $('#bAct');
+  btn.setAttribute('aria-pressed', AS.open ? 'true' : 'false'); btn.classList.toggle('pri', AS.open);
+  box.hidden = !AS.open;
+  if (!AS.open) { box.innerHTML = ''; return; }
+  const oldB = box.querySelector('.pbody'), tag = AS.key + '|' + AS.tab, keep = oldB && box.dataset.k === tag ? oldB.scrollTop : 0;
+  box.dataset.k = tag;
+  box.innerHTML = '';
+  const a = ACT[AS.key];
+  const close = h('button', { class: 'btn sm', type: 'button', onclick: () => { AS.open = false; renderAct(); } }, 'Fermer');
+  box.append(h('div', { class: 'phead' }, h('b', null, 'Activité'), h('span', { class: 'sub' }, a.title), close));
+  const nq = a.qcm.length;
+  box.append(h('div', { class: 'tabs', role: 'tablist' },
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'steps' ? 'true' : 'false', onclick: () => { AS.tab = 'steps'; renderAct(); } }, 'Consignes'),
+    h('button', { type: 'button', role: 'tab', 'aria-selected': AS.tab === 'qcm' ? 'true' : 'false', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Questions (' + nq + ')')));
+  const body = h('div', { class: 'pbody' });
+  if (AS.tab === 'steps') {
+    body.append(h('p', { class: 'small' }, a.level + ' · environ ' + a.time), h('div', { class: 'goal' }, h('b', null, 'Objectif. '), a.goal));
+    body.append(h('ol', { class: 'steps' }, a.steps.map(s => h('li', { html: s }))));
+    body.append(h('div', { class: 'defi' }, h('b', null, 'Défi'), h('p', { html: a.defi.q }), h('details', null, h('summary', null, 'Voir la réponse'), h('p', { html: a.defi.a }))));
+    if (a.course) body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: () => openCourse(a.course) }, 'Voir le cours : ' + courseSection(a.course).t)));
+    body.append(h('p', null, h('button', { class: 'btn', type: 'button', onclick: ev => {
+      const b = ev.currentTarget;
+      if (!AS.arm) { b.textContent = 'Confirmer ? Votre travail sera effacé'; AS.arm = setTimeout(() => { b.textContent = 'Recommencer l’atelier'; AS.arm = null; }, 3500); return; }
+      clearTimeout(AS.arm); AS.arm = null; wsById(UI.cur).reset(); mountWs(); renderAct(); } }, 'Recommencer l’atelier')));
+    body.append(h('p', null, h('button', { class: 'btn pri', type: 'button', onclick: () => { AS.tab = 'qcm'; renderAct(); } }, 'Passer aux questions')));
+  } else {
+    const s = actState(), show = s.checked || s.shown;
+    a.qcm.forEach((q, i) => {
+      const fs = h('fieldset', { class: 'q' }, h('legend', null, (i + 1) + '. ' + q.q));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = s.checked && !s.shown && s.a[i] === j && j !== q.a;
+        const inp = h('input', { type: 'radio', name: 'q' + i, checked: show && s.shown ? j === q.a : s.a[i] === j, disabled: show });
+        inp.addEventListener('change', () => { s.a[i] = j; actSave(); renderAct(); });
+        fs.append(h('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, h('span', null, o + (good ? '  ✓' : '') + (bad ? '  ✗' : ''))));
+      });
+      if (show) { const miss = s.a[i] == null && !s.shown; fs.append(h('p', { class: 'why' }, (miss ? 'Sans réponse. ' : '') + q.w)); }
+      body.append(fs);
+    });
+    const done = Object.keys(s.a).length;
+    body.append(h('p', { class: 'small' }, s.shown ? 'Réponses affichées.' : s.checked ? '' : done + ' réponse(s) sur ' + nq + '.'));
+    if (s.checked && !s.shown) body.append(h('p', { class: 'score' }, 'Score : ' + actScore(a) + ' / ' + nq));
+    const row = h('div', { class: 'files' });
+    if (!show) row.append(h('button', { class: 'btn pri', type: 'button', onclick: () => { s.checked = true; actSave(); renderAct(); } }, 'Corriger'));
+    row.append(h('button', { class: 'btn', type: 'button', onclick: () => { s.shown = true; actSave(); renderAct(); } }, 'Afficher les réponses'));
+    if (show) row.append(h('button', { class: 'btn', type: 'button', onclick: () => { AS.st[AS.key] = { a: {}, checked: false, shown: false }; actSave(); renderAct(); } }, 'Recommencer'));
+    body.append(row);
+  }
+  box.append(body); body.scrollTop = keep;
+}
+function actToggle() { if (CS.open) { CS.open = false; renderCourse(); } AS.open = !AS.open; renderAct(); }
+$('#bAct').addEventListener('click', actToggle);
+
+function courseSection(id) { return COURSE.find(s => s.id === id) || COURSE[0]; }
+function renderCourse() {
+  const box = $('#course'), btn = $('#bCourse'), work = $('#work');
+  btn.setAttribute('aria-pressed', CS.open ? 'true' : 'false'); btn.classList.toggle('pri', CS.open);
+  box.hidden = !CS.open; work.hidden = CS.open; $('#modes').hidden = CS.open;
+  if (!CS.open) { box.innerHTML = ''; if (UI.mounted) { mountWs(); } return; }
+  stopAll();
+  box.innerHTML = '';
+  const cur = courseSection(CS.id), idx = COURSE.indexOf(cur);
+  const go = id => { CS.id = id; renderCourse(); };
+  const nav = h('nav', { class: 'ctoc', 'aria-label': 'Sommaire du cours' }, COURSE.map((s, i) => h('button', { type: 'button', class: s.id === cur.id ? 'on' : '', 'aria-current': s.id === cur.id ? 'true' : 'false', onclick: () => go(s.id) }, (i + 1) + '. ' + s.t)));
+  const sel = h('select', { class: 'ctoc-sel', 'aria-label': 'Choisir une section', onchange: e => go(e.target.value) }, COURSE.map((s, i) => h('option', { value: s.id, selected: s.id === cur.id }, (i + 1) + '. ' + s.t)));
+  const art = h('article', { class: 'cbody' });
+  art.append(h('p', { class: 'ckick' }, 'Cours · section ' + (idx + 1) + ' sur ' + COURSE.length), h('h2', null, cur.t), h('div', { class: 'math', html: cur.h }));
+  art.append(h('div', { class: 'cpn' },
+    idx > 0 ? h('button', { class: 'btn', type: 'button', onclick: () => go(COURSE[idx - 1].id) }, '← ' + COURSE[idx - 1].t) : h('span'),
+    idx < COURSE.length - 1 ? h('button', { class: 'btn pri', type: 'button', onclick: () => go(COURSE[idx + 1].id) }, COURSE[idx + 1].t + ' →') : h('span')));
+  const top = h('div', { class: 'ctop' }, h('b', null, 'Cours : diagrammes d’états et chronogrammes'), h('button', { class: 'btn pri sm', type: 'button', onclick: () => { CS.open = false; renderCourse(); } }, 'Retour à l’atelier'));
+  box.append(top, sel, h('div', { class: 'cwrap' }, nav, art));
+  const sc = box.querySelector('.cwrap'); if (sc) sc.scrollTop = 0; box.scrollTop = 0;
+}
+function openCourse(id) { if (id) CS.id = id; CS.open = true; renderCourse(); }
+$('#bCourse').addEventListener('click', () => { CS.open = !CS.open; renderCourse(); });
+
+function closeDlg() { $('#dlg').hidden = true; $('#dlg').innerHTML = ''; }
+function openDlg(title, body) {
+  const d = $('#dlg'); d.innerHTML = ''; d.hidden = false;
+  d.append(h('div', { class: 'dlgbox', role: 'dialog', 'aria-label': title }, h('header', null, h('b', null, title), h('button', { class: 'btn sm', type: 'button', onclick: closeDlg }, 'Fermer')), h('div', { class: 'dbody' }, body)));
+  d.onclick = ev => { if (ev.target === d) closeDlg(); };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#dlg').hidden) closeDlg(); });
+$('#bHelp').addEventListener('click', () => {
+  openDlg('Aide', h('div', { html: '<p>Quatre systèmes séquentiels animés, pilotés par un vrai diagramme d’états : feu tricolore, porte de garage, ascenseur et éclairage.</p>' +
+    '<h3>Utilisation</h3><ul><li>Choisissez un système dans la barre du haut.</li><li>Réglez les <b>curseurs</b> (durées) et cochez les options : les transitions désactivées sont grisées dans le diagramme.</li><li>Les boutons <b>événements</b> (appui, appel, télécommande) agissent sur le système en direct.</li><li>L’état actif est surligné, la dernière transition franchie clignote, et le <b>chronogramme</b> se trace en temps réel.</li><li>Les boutons <b>Activité</b>, <b>Cours</b> et <b>Quiz</b> donnent consignes, rappels et questions corrigées.</li></ul>' +
+    '<h3>Vos données</h3><p>Les réponses au QCM sont mémorisées dans ce navigateur uniquement.</p>' }));
+});
+(function init() { AS.open = !isSmall(); renderSeg(); mountWs(); renderAct(); renderCourse(); UI.mounted = true; })();
+</script>
+
+<script>
+/* ===== Charte commune SII : vue Quiz (QCM de synthèse des ateliers) et thème commun ===== */
+(function () {
+  const q$ = s => document.querySelector(s);
+  const mk = (tag, attrs, ...kids) => { const e = document.createElement(tag); if (attrs) for (const k in attrs) { const v = attrs[k]; if (v == null || v === false) continue;
+    if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else if (v === true) e.setAttribute(k, ''); else e.setAttribute(k, v); }
+    kids.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); }); return e; };
+  /* --- banque de questions : tous les QCM des activités --- */
+  const QUIZ = [];
+  const A_ = typeof ACT !== 'undefined' ? ACT : window.ACT;
+  const remount = () => { const f = typeof mountWs === 'function' ? mountWs : window.mountWs; if (typeof f === 'function') { try { f(); } catch (e) { /* atelier non redessiné */ } } };
+  try { for (const k in A_) (A_[k].qcm || []).forEach(x => QUIZ.push({ q: x.q, o: x.o, a: x.a, w: x.w || x.x || x.e || '', c: A_[k].title || '' })); } catch (e) { /* pas d’activités */ }
+  const KEY = 'sii-quiz-' + location.pathname;
+  let st; try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+  if (!st || !st.a) st = { a: {}, checked: false, shown: false };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* stockage indisponible */ } };
+  const QS = { open: false };
+  const bQ = q$('#bQuiz'), box = q$('#quiz');
+  if (!QUIZ.length && bQ) bQ.hidden = true;
+  function setFull(on) { const w = q$('#work'), m = q$('#modes'); if (w) w.hidden = on; if (m) m.hidden = on; }
+  function render() {
+    if (!box) return;
+    bQ.setAttribute('aria-pressed', QS.open ? 'true' : 'false'); bQ.classList.toggle('pri', QS.open);
+    box.hidden = !QS.open;
+    if (!QS.open) { box.innerHTML = ''; return; }
+    const keep = box.querySelector('.qwrap') ? box.querySelector('.qwrap').scrollTop : 0;
+    box.innerHTML = '';
+    const show = st.checked || st.shown, n = QUIZ.length;
+    const body = mk('div', { class: 'qbody' }, mk('p', { class: 'ckick' }, 'Quiz de synthèse · ' + n + ' questions'), mk('h2', null, 'Quiz'),
+      mk('p', { class: 'small' }, 'Toutes les questions des activités de la page, avec correction. L’atelier d’origine est indiqué à côté de chaque question.'));
+    QUIZ.forEach((q, i) => {
+      const fs = mk('fieldset', { class: 'q' }, mk('legend', null, (i + 1) + '. ', mk('span', { html: q.q }), q.c ? mk('span', { class: 'qtag' }, q.c) : null));
+      q.o.forEach((o, j) => {
+        const good = show && j === q.a, bad = st.checked && !st.shown && st.a[i] === j && j !== q.a;
+        const inp = mk('input', { type: 'radio', name: 'qz' + i, disabled: show });
+        inp.checked = show && st.shown ? j === q.a : st.a[i] === j;
+        inp.addEventListener('change', () => { st.a[i] = j; save(); render(); });
+        fs.append(mk('label', { class: 'opt' + (good ? ' good' : '') + (bad ? ' bad' : '') }, inp, mk('span', { html: o + (good ? '  ✓' : '') + (bad ? '  ✗' : '') })));
+      });
+      if (show) fs.append(mk('p', { class: 'why', html: (st.a[i] == null && !st.shown ? 'Sans réponse. ' : '') + q.w }));
+      body.append(fs);
+    });
+    const score = QUIZ.filter((q, i) => st.a[i] === q.a).length;
+    body.append(mk('p', { class: 'small' }, st.shown ? 'Réponses affichées.' : st.checked ? '' : Object.keys(st.a).length + ' réponse(s) sur ' + n + '.'));
+    if (st.checked && !st.shown) body.append(mk('p', { class: 'score' }, 'Score : ' + score + ' / ' + n));
+    const row = mk('div', { class: 'files' });
+    if (!show) row.append(mk('button', { class: 'btn pri', type: 'button', onclick: () => { st.checked = true; save(); render(); } }, 'Corriger'));
+    row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st.shown = true; save(); render(); } }, 'Afficher les réponses'));
+    if (show) row.append(mk('button', { class: 'btn', type: 'button', onclick: () => { st = { a: {}, checked: false, shown: false }; save(); render(); } }, 'Recommencer'));
+    body.append(row);
+    const wrap = mk('div', { class: 'qwrap' }, body);
+    box.append(mk('div', { class: 'ctop' }, mk('b', null, 'Quiz'), mk('button', { class: 'btn pri sm', type: 'button', onclick: () => close() }, 'Retour à l’atelier')), wrap);
+    wrap.scrollTop = keep;
+  }
+  function courseOpen() { const c = q$('#course'); return c && !c.hidden; }
+  function open() { if (courseOpen()) q$('#bCourse').click(); QS.open = true; setFull(true); render(); }
+  function close() { if (!QS.open) return; QS.open = false; render(); if (!courseOpen()) setFull(false); remount(); }
+  if (bQ) bQ.addEventListener('click', () => QS.open ? close() : open());
+  const bC = q$('#bCourse'); if (bC) bC.addEventListener('click', () => { if (QS.open) { QS.open = false; render(); } }, true);
+  ['#wsSeg', '#tabs', '#bAct'].forEach(s => { const e = q$(s); if (e) e.addEventListener('click', () => { if (QS.open) close(); }, true); });
+  /* --- thème commun --- */
+  const bT = q$('#bThemeC'), native = q$('#bTheme');
+  const cur = () => document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  function sync() { if (!bT) return; const d = cur() === 'dark'; bT.setAttribute('aria-pressed', d ? 'true' : 'false'); bT.title = d ? 'Passer en thème clair' : 'Passer en thème sombre'; }
+  function setTheme(t) {
+    if (native) { if (cur() !== t) native.click(); }
+    else { document.documentElement.setAttribute('data-theme', t); remount(); }
+    try { localStorage.setItem('sii-theme', t); } catch (e) { /* stockage indisponible */ }
+    window.dispatchEvent(new Event('themechange')); sync();
+  }
+  if (bT) bT.addEventListener('click', () => setTheme(cur() === 'dark' ? 'light' : 'dark'));
+  let pref = null; try { pref = localStorage.getItem('sii-theme'); } catch (e) { /* stockage indisponible */ }
+  if (!pref && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) pref = 'dark';
+  if (pref && pref !== cur()) setTheme(pref); else sync();
+})();
+</script>
+</body></html>
